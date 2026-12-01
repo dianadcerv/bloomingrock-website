@@ -1,5 +1,4 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { clientIpFromHeaders } from "@/lib/client-ip";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -128,10 +127,6 @@ export function verifyFormToken(
   const createdAt = Number(payload);
   const age = now - createdAt;
   return age >= minAgeMs && age <= maxAgeMs;
-}
-
-export function clientIp(headerList: Headers) {
-  return clientIpFromHeaders(headerList);
 }
 
 export async function verifyTurnstile(token: string, ip: string) {

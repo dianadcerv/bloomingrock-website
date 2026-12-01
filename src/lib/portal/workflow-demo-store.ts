@@ -7,8 +7,6 @@ import {
   WORKFLOW_CHANGE_PROPOSALS,
   WORKFLOW_STEP_COMMENT_SEEDS,
   buildNotificationsFromProposals,
-  notificationRecipientsForChange,
-  pendingApproverEmail,
 } from "./workflow-changes";
 import { normalizeEmail } from "./session";
 
@@ -171,57 +169,6 @@ export function notificationsForEmail(email: string, proposals?: WorkflowChangeP
   const list = buildNotificationsFromProposals(proposals ?? getMergedProposals());
   const normalized = normalizeEmail(email);
   return list.filter((n) => n.recipientEmails.some((r) => normalizeEmail(r) === normalized));
-}
-
-export function workflowAttentionForEmail(
-  email: string,
-  proposals?: WorkflowChangeProposal[],
-): {
-  id: string;
-  title: string;
-  detail: string;
-  href: string;
-  statusLabel: string;
-}[] {
-  const normalized = normalizeEmail(email);
-  const rows: {
-    id: string;
-    title: string;
-    detail: string;
-    href: string;
-    statusLabel: string;
-    urgency: number;
-  }[] = [];
-  for (const change of proposals ?? getMergedProposals()) {
-    const recipients = notificationRecipientsForChange(change);
-    if (!recipients.some((r) => normalizeEmail(r) === normalized)) continue;
-    if (change.status === "pending") {
-      const approver = pendingApproverEmail(change);
-      if (approver && normalizeEmail(approver) === normalized) {
-        rows.push({
-          id: `wf-approve-${change.id}`,
-          urgency: 0,
-          title: "Approve workflow change",
-          detail:
-            change.kind === "add-step"
-              ? `Add step: ${change.stepLabel}`
-              : `Remove step: ${change.targetStepLabel ?? "step"}`,
-          statusLabel: change.isNew ? "NEW · pending" : "Pending approval",
-          href: `/jobs/${change.jobId}/workflow#change-${change.id}`,
-        });
-      }
-    } else if (change.status === "rejected-in-discussion") {
-      rows.push({
-        id: `wf-discuss-${change.id}`,
-        urgency: 1,
-        title: "Rejected, in discussion",
-        detail: change.stepLabel || change.targetStepLabel || "Workflow change thread",
-        statusLabel: "Reply needed",
-        href: `/jobs/${change.jobId}/workflow#change-${change.id}`,
-      });
-    }
-  }
-  return rows.sort((a, b) => a.urgency - b.urgency);
 }
 
 export function readAcceptedCategorySuggestions(): string[] {

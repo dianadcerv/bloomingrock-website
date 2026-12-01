@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { consumeEdgeFormPost, middlewareClientIp } from "@/lib/form-rate-limit";
+import { clientIpFromHeaders } from "@/lib/client-ip";
+import { consumeEdgeFormPost } from "@/lib/form-rate-limit";
 import {
   getAppOrigin,
   getMarketingOrigin,
@@ -23,7 +24,7 @@ export function proxy(request: NextRequest) {
     request.headers.get("next-action") &&
     isFormRateLimitPath(request.nextUrl.pathname)
   ) {
-    const ip = middlewareClientIp(request.headers);
+    const ip = clientIpFromHeaders(request.headers);
     if (!consumeEdgeFormPost(ip)) {
       return new NextResponse(null, {
         status: 429,

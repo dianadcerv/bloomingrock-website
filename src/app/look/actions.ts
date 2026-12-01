@@ -10,12 +10,12 @@ import {
   trimFormValue,
 } from "@/lib/form-server";
 import { submitInboundIntake } from "@/lib/intake-inbound";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 import {
   consumeFormSubmitLimits,
   FORM_SUBMIT_RATE_LIMIT_ERROR,
 } from "@/lib/form-rate-limit";
 import {
-  clientIp,
   isValidEmail,
   mintFormToken,
   normalizeWebsite,
@@ -33,10 +33,6 @@ export type LookFormState = {
   error?: string;
   formToken?: string;
 };
-
-function websiteHref(url: string) {
-  return escapeHtml(url);
-}
 
 function parseHeardAbout(
   selectRaw: string,
@@ -125,7 +121,7 @@ async function sendLookEmailNotification({
         <p style="margin:0 0 8px"><strong>Business:</strong> ${escapeHtml(business)}</p>
         <p style="margin:0 0 16px"><strong>Website:</strong> ${
           website
-            ? `<a href="${websiteHref(website)}">${escapeHtml(website)}</a>`
+            ? `<a href="${escapeHtml(website)}">${escapeHtml(website)}</a>`
             : "Not given"
         }</p>
         ${heardBlock}
@@ -171,7 +167,7 @@ async function submitLookRequestInner(formData: FormData): Promise<LookFormState
     return { ok: true };
   }
 
-  const ip = clientIp(await headers());
+  const ip = clientIpFromHeaders(await headers());
 
   if (!tokenStillValid) {
     return {

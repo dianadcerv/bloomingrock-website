@@ -318,14 +318,6 @@ export function getDashboardNotificationsForEmail(email: string) {
   );
 }
 
-export function getEmailOutboxForEmail(email: string) {
-  return getDashboardNotificationsForEmail(email);
-}
-
-export function proposalsForJob(jobId: string) {
-  return WORKFLOW_CHANGE_PROPOSALS.filter((c) => c.jobId === jobId);
-}
-
 export function categorySuggestions(categoryId: string) {
   return CATEGORY_WORKFLOW_SUGGESTIONS.filter((c) => c.categoryId === categoryId);
 }

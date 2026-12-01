@@ -6,5 +6,3 @@ export const HEARD_ABOUT_OPTIONS = [
   "Event",
   "Other",
 ] as const;
-
-export type HeardAboutOption = (typeof HEARD_ABOUT_OPTIONS)[number];

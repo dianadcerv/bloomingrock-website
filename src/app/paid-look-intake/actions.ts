@@ -11,6 +11,7 @@ import {
 } from "@/lib/form-server";
 import { buildPaidLookInboundPayload } from "@/lib/intake/paid-look-payload";
 import { submitInboundIntake } from "@/lib/intake-inbound";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 import {
   consumeFormSubmitLimits,
   consumePaidLookUploadLimit,
@@ -18,7 +19,6 @@ import {
   UPLOAD_RATE_LIMIT_ERROR,
 } from "@/lib/form-rate-limit";
 import {
-  clientIp,
   mintFormToken,
   sanitizeOneLine,
   validateFormToken,
@@ -131,7 +131,7 @@ async function submitPaidLookIntakeInner(formData: FormData): Promise<PaidLookIn
     return { ok: true };
   }
 
-  const ip = clientIp(await headers());
+  const ip = clientIpFromHeaders(await headers());
 
   if (!tokenStillValid) {
     return {
