@@ -12,12 +12,12 @@ import {
 } from "@/lib/form-server";
 import { SITE_URL } from "@/lib/site";
 import { submitInboundIntake } from "@/lib/intake-inbound";
+import { clientIpFromHeaders } from "@/lib/client-ip";
 import {
   consumeFormSubmitLimits,
   FORM_SUBMIT_RATE_LIMIT_ERROR,
 } from "@/lib/form-rate-limit";
 import {
-  clientIp,
   isValidEmail,
   mintFormToken,
   sanitizeOneLine,
@@ -160,7 +160,7 @@ async function submitChecklistRequestInner(formData: FormData): Promise<Checklis
     return { ok: true };
   }
 
-  const ip = clientIp(await headers());
+  const ip = clientIpFromHeaders(await headers());
 
   if (!tokenStillValid) {
     return {

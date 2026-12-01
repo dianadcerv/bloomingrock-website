@@ -311,24 +311,6 @@ export function closeJobUploadLinks(jobId: string, who: string) {
   return true;
 }
 
-/** Demo/screenshots: simulate ship date N days ago for countdown. */
-export function demoSetOrderShippedDaysAgo(jobId: string, daysAgo: number, who: string) {
-  const state = readState();
-  const open = state.fileRequests.find((r) => r.jobId === jobId && r.status === "open");
-  if (!open) return false;
-  open.orderShippedAtMs = Date.now() - daysAgo * 86_400_000;
-  state.audit.unshift({
-    id: `ia-${Date.now()}-ship-demo`,
-    at: nowLabel(),
-    who,
-    action: "Marked order shipped",
-    detail: `Demo: treated as shipped ${daysAgo} day(s) ago for countdown preview.`,
-    jobId,
-  });
-  writeState(state);
-  return true;
-}
-
 export function uploadLinkHref(token: string) {
   if (typeof window !== "undefined") {
     return `${window.location.origin}/upload/${token}`;
@@ -497,8 +479,4 @@ export function getExtraSourcesForJob(jobId: string): DemoSource[] {
 
 export function getIntakeAuditForJob(jobId: string): IntakeAuditEntry[] {
   return readState().audit.filter((a) => a.jobId === jobId);
-}
-
-export function getAllIntakeAudit(): IntakeAuditEntry[] {
-  return readState().audit;
 }

@@ -123,10 +123,6 @@ export function getKnowledgeSuggestionsForJob(jobId: string) {
   );
 }
 
-export function getExpertTip(id: string) {
-  return EXPERT_KNOWLEDGE_TIPS.find((tip) => tip.id === id) ?? null;
-}
-
 export function tipsGroupedByTag() {
   const map = new Map<string, ExpertKnowledgeTip[]>();
   for (const tip of EXPERT_KNOWLEDGE_TIPS) {

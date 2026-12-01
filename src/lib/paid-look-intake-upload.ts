@@ -19,7 +19,7 @@ function bytesMatch(head: Uint8Array, pattern: number[], offset = 0) {
 }
 
 /** Sniff allowed types from magic bytes (do not trust client `File.type` alone). */
-export async function sniffPaidLookMime(file: File): Promise<string | null> {
+async function sniffPaidLookMime(file: File): Promise<string | null> {
   const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   if (head.length >= 4 && bytesMatch(head, [0x25, 0x50, 0x44, 0x46])) {
     return "application/pdf";

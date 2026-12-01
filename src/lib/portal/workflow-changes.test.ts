@@ -1,56 +1,53 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEMO_CUSTOMERS, getJob, getProject } from "./demo-data.ts";
-import { normalizeEmail } from "./session.ts";
+import {
+  notificationRecipientsForChange,
+  type WorkflowChangeProposal,
+} from "./workflow-changes.ts";
 
-type WorkflowChangeProposal = {
-  jobId: string;
-  status: "pending" | "approved" | "rejected-in-discussion";
-  proposerEmail: string;
-  shopApproved: boolean;
-  customerApproved: boolean;
-  comments: { authorEmail: string }[];
-};
-
-const SHOP_ENGINEER_EMAIL = "maya@northridge.demo";
-
-function pendingApproverEmail(change: WorkflowChangeProposal): string | null {
-  if (change.status !== "pending") return null;
-  if (!change.shopApproved) return SHOP_ENGINEER_EMAIL;
-  if (!change.customerApproved) {
-    const job = getJob(change.jobId);
-    if (!job) return null;
-    const project = getProject(job.projectId);
-    const customer = DEMO_CUSTOMERS.find((c) => c.id === project?.customerId);
-    return customer?.email ?? null;
-  }
-  return null;
-}
-
-function notificationRecipientsForChange(change: WorkflowChangeProposal): string[] {
-  const emails = new Set<string>();
-  emails.add(normalizeEmail(change.proposerEmail));
-  for (const comment of change.comments) {
-    emails.add(normalizeEmail(comment.authorEmail));
-  }
-  const approver = pendingApproverEmail(change);
-  if (approver) emails.add(normalizeEmail(approver));
-  return [...emails];
+function threadChange(
+  overrides: Omit<
+    WorkflowChangeProposal,
+    "id" | "isNew" | "proposerSide" | "proposerName" | "createdAt"
+  >,
+): WorkflowChangeProposal {
+  return {
+    id: "test",
+    isNew: false,
+    proposerSide: "customer",
+    proposerName: "Test",
+    createdAt: "",
+    ...overrides,
+  };
 }
 
 describe("workflow notification recipients", () => {
   it("notifies only thread participants, not other job viewers", () => {
-    const jordanChange: WorkflowChangeProposal = {
+    const jordanChange = threadChange({
       jobId: "access-platform",
       status: "pending",
       proposerEmail: "jordan@meridian.demo",
       shopApproved: false,
       customerApproved: true,
+      kind: "add-step",
+      stepLabel: "Test step",
       comments: [
-        { authorEmail: "jordan@meridian.demo" },
-        { authorEmail: "maya@northridge.demo" },
+        {
+          id: "c1",
+          at: "",
+          authorName: "Jordan",
+          authorEmail: "jordan@meridian.demo",
+          body: "",
+        },
+        {
+          id: "c2",
+          at: "",
+          authorName: "Maya",
+          authorEmail: "maya@northridge.demo",
+          body: "",
+        },
       ],
-    };
+    });
     const recipients = notificationRecipientsForChange(jordanChange);
     assert.ok(recipients.includes("jordan@meridian.demo"));
     assert.ok(recipients.includes("maya@northridge.demo"));
@@ -58,17 +55,32 @@ describe("workflow notification recipients", () => {
   });
 
   it("includes rejected-in-discussion commenters without notifying outsiders", () => {
-    const rejected: WorkflowChangeProposal = {
+    const rejected = threadChange({
       jobId: "machine-guard",
       status: "rejected-in-discussion",
       proposerEmail: "jordan@meridian.demo",
       shopApproved: false,
       customerApproved: true,
+      kind: "remove-step",
+      stepLabel: "",
+      targetStepLabel: "Step",
       comments: [
-        { authorEmail: "jordan@meridian.demo" },
-        { authorEmail: "maya@northridge.demo" },
+        {
+          id: "c3",
+          at: "",
+          authorName: "Jordan",
+          authorEmail: "jordan@meridian.demo",
+          body: "",
+        },
+        {
+          id: "c4",
+          at: "",
+          authorName: "Maya",
+          authorEmail: "maya@northridge.demo",
+          body: "",
+        },
       ],
-    };
+    });
     const recipients = notificationRecipientsForChange(rejected);
     assert.ok(recipients.includes("jordan@meridian.demo"));
     assert.ok(recipients.includes("maya@northridge.demo"));

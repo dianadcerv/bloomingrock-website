@@ -4,13 +4,13 @@ import { EmailOutboxLive } from "@/components/portal/EmailOutboxLive";
 import { PageIntro } from "@/components/portal/PortalUi";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { requireSession } from "@/lib/portal/auth";
-import { getEmailOutboxForEmail } from "@/lib/portal/workflow-changes";
+import { getDashboardNotificationsForEmail } from "@/lib/portal/workflow-changes";
 
 export const metadata: Metadata = { title: "Notification outbox (demo)" };
 
 export default async function NotificationOutboxPage() {
   const session = await requireSession();
-  const messages = getEmailOutboxForEmail(session.email);
+  const messages = getDashboardNotificationsForEmail(session.email);
 
   return (
     <PortalShell session={session} current="/dashboard">
