@@ -37,6 +37,11 @@ const WHAT_IT_DOES = [
 
 const PRODUCT_UPDATES = [
   {
+    date: "Dec 2, 2026",
+    body:
+      "Applied the latest security updates to our client portal. Also finished our December cleanup to clear out unused code and keep things simple.",
+  },
+  {
     date: "Nov 13, 2026",
     body:
       "Security check on our site and client portal after a November FBI alert about AI-driven attacks on small business portals and suppliers. We're tightening request limits, keeping error messages from showing technical details, and checking for exposed keys.",
