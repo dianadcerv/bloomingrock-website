@@ -398,6 +398,64 @@ section.r-section.hero.hero--compact + section.r-section.moss {
   line-height: 1.55;
 }
 
+.cols--stacked {
+  grid-template-columns: 1fr;
+  max-width: 72ch;
+}
+
+.cols .meta {
+  margin-top: 10px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+}
+
+.proc-data {
+  margin-top: 72px;
+  border-top: 1px solid var(--stone3);
+  padding-top: 32px;
+  max-width: 78ch;
+}
+
+.moss .proc-data {
+  border-color: rgba(246, 245, 241, 0.28);
+}
+
+.proc-data > div {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 11.5rem) 1fr;
+  gap: 8px 28px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--stone3);
+  align-items: start;
+}
+
+.moss .proc-data > div {
+  border-color: rgba(246, 245, 241, 0.22);
+}
+
+.proc-data dt {
+  font-weight: 500;
+  font-size: 15px;
+  margin: 0;
+}
+
+.proc-data dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.proc-data dd ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.proc-data dd li + li {
+  margin-top: 10px;
+}
+
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -724,6 +782,11 @@ footer.site-footer-r p {
 
   .two {
     grid-template-columns: 1fr;
+  }
+
+  .proc-data > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
   }
 
   .sub {
