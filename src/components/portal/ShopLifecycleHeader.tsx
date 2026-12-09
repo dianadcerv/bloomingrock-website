@@ -9,7 +9,7 @@ import {
   phaseLabel,
   planLabel,
 } from "@/lib/portal/admin-shops-store";
-import { OpenQuestion } from "@/components/portal/DemoNotes";
+import { OpenQuestion } from "@/components/portal/PortalUi";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";
 
 function stepIndex(phase: ShopLifecyclePhase) {

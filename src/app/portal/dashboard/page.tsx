@@ -15,6 +15,7 @@ import {
   getShopSummaryTiles,
   getWorkInProgressRows,
 } from "@/lib/portal/dashboard-data";
+import { getDemoShopBranding, shopIdForSession } from "@/lib/portal/demo-shop";
 import { getDashboardNotificationsForEmail } from "@/lib/portal/workflow-changes";
 
 export const metadata: Metadata = {
@@ -24,11 +25,15 @@ export const metadata: Metadata = {
 export default async function DashboardPage() {
   const session = await requireSession();
   const firstName = session.name.split(" ")[0];
+  const shopBranding = getDemoShopBranding(session);
+  const shopId = shopIdForSession(session);
 
   if (isShopStaff(session.role)) {
     return (
       <PortalShell session={session} current="/dashboard">
         <ShopDashboardHome
+          shopName={shopBranding.name}
+          shopId={shopId}
           firstName={firstName}
           email={session.email}
           notifications={getDashboardNotificationsForEmail(session.email)}

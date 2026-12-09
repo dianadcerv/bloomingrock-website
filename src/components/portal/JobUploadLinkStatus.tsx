@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { OpenQuestion } from "@/components/portal/DemoNotes";
+import { OpenQuestion } from "@/components/portal/PortalUi";
 import { Badge } from "@/components/portal/PortalUi";
 import { RequestFilesDialog } from "@/components/portal/RequestFilesDialog";
 import {

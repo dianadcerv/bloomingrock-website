@@ -1,4 +1,5 @@
-import { getCustomerForJob, getJob } from "./demo-data";
+import { getCustomerForJob, getJob, jobShopId } from "./demo-data";
+import { getDemoShopBrandingById } from "./demo-shop";
 import { normalizeEmail } from "./session";
 
 export type WorkflowSide = "shop" | "customer";
@@ -302,7 +303,7 @@ export function buildNotificationsFromProposals(
       href: `/jobs/${change.jobId}/workflow#change-${change.id}`,
       createdAt: change.createdAt,
       recipientEmails: recipients,
-      emailSubject: `[Northridge Steel] Workflow: ${job.name}`,
+      emailSubject: `[${getDemoShopBrandingById(jobShopId(job)).name}] Workflow: ${job.name}`,
       emailBodyPreview: `${title}\n\n${detail}\n\nOpen the job workflow to review the thread.\n\n— Email notification (demo, not sent)`,
     });
   }

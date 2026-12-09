@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
 import { DemoBanner } from "@/components/portal/AuthChrome";
-import { DemoNotesProvider, OpenQuestion } from "@/components/portal/DemoNotes";
+import { DemoNotesProvider } from "@/components/portal/DemoNotes";
+import { OpenQuestion } from "@/components/portal/PortalUi";
 import { LogoutLink } from "@/components/portal/LogoutLink";
 import { WORKING_APP_TITLE } from "@/lib/portal/admin-demo-data";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";
