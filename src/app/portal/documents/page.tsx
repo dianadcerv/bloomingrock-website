@@ -4,6 +4,7 @@ import { PageIntro } from "@/components/portal/PortalUi";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { jobsForSession } from "@/lib/portal/access";
 import { requireSession } from "@/lib/portal/auth";
+import { getDemoShopBranding } from "@/lib/portal/demo-shop";
 import { isShopStaff } from "@/lib/portal/roles";
 import { getCustomerForJob } from "@/lib/portal/demo-data";
 import { jobDocumentItems } from "@/lib/portal/job-documents";
@@ -13,13 +14,16 @@ export const metadata: Metadata = { title: "Documents" };
 export default async function DocumentsPage() {
   const session = await requireSession();
   const jobs = jobsForSession(session);
+  const shopName = getDemoShopBranding(session).name;
 
   return (
     <PortalShell session={session} current="/documents">
       <PageIntro eyebrow="Sign-off / documents" title="Documents">
         <p>
-          Drafts per job — nothing sent in the demo.
-          {isShopStaff(session.role) ? " Meridian and Harborview jobs listed separately." : ""}
+          Drafts per job. Nothing sent in the demo.
+          {isShopStaff(session.role)
+            ? ` Each job for ${shopName} is listed by customer below.`
+            : ""}
         </p>
       </PageIntro>
       {jobs.map((job) => {

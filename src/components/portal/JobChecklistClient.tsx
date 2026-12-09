@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { OpenQuestion } from "@/components/portal/DemoNotes";
+import { OpenQuestion } from "@/components/portal/PortalUi";
 import { ProvenanceLegend, ProvenanceMarks } from "@/components/portal/ProvenanceMarkers";
 import { Badge, badgeToneForCheckStatus } from "@/components/portal/PortalUi";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";

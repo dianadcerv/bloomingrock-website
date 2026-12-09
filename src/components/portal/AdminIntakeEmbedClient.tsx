@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { OpenQuestion } from "@/components/portal/DemoNotes";
+import { OpenQuestion } from "@/components/portal/PortalUi";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";
 
 export function AdminIntakeEmbedClient() {

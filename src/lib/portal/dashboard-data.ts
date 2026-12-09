@@ -1,6 +1,6 @@
 import type { PortalSession } from "@/lib/portal/session";
 import { customersForSession, inboxForSession, jobsForSession, jobsInShop } from "./access";
-import { shopIdForSession } from "./demo-shop";
+import { getDemoShopBrandingById, shopIdForSession } from "./demo-shop";
 import type { AuditEntry, DemoJob, StatusPillTone } from "./demo-data";
 import {
   DEMO_CUSTOMER,
@@ -12,6 +12,7 @@ import {
   jobOwnerRole,
   jobStatusLabel,
   jobStatusPillTone,
+  jobShopId,
 } from "./demo-data";
 import { getWorkflowWaitingAttention } from "./workflow-changes";
 
@@ -431,7 +432,7 @@ export function getCustomerWaitingItems(session: PortalSession): AttentionRow[] 
         rows.push({
           id: `req-${q.id}`,
           urgency: 3,
-          title: "Upcoming request from Northridge",
+          title: `Upcoming request from ${getDemoShopBrandingById(jobShopId(job)).name}`,
           detail: q.prompt,
           statusLabel: "Action needed",
           tone: "draft",

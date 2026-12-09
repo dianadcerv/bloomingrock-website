@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { OpenQuestion } from "@/components/portal/PortalUi";
-import { NORTHRIDGE_BRANDING } from "@/lib/portal/admin-demo-data";
+import { getDemoShopBrandingById } from "@/lib/portal/demo-shop";
 import type { DemoJob } from "@/lib/portal/demo-data";
-import { getCustomerForJob, getProjectForJob } from "@/lib/portal/demo-data";
+import { getCustomerForJob, getProjectForJob, jobShopId } from "@/lib/portal/demo-data";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";
 import {
   getSignOffInvite,
@@ -22,7 +22,7 @@ function EmailPreview({
 }) {
   const customer = getCustomerForJob(job);
   const project = getProjectForJob(job);
-  const b = NORTHRIDGE_BRANDING;
+  const shop = getDemoShopBrandingById(jobShopId(job));
   const linkPath = signOffPageUrl(job.id);
 
   return (
@@ -30,13 +30,13 @@ function EmailPreview({
       className="portal-email-preview"
       style={
         {
-          "--shop-accent": b.accentColor,
-          "--shop-primary": b.primaryColor,
+          "--shop-accent": shop.brandColor,
+          "--shop-primary": shop.brandColor,
         } as React.CSSProperties
       }
     >
       <header className="portal-email-preview__header">
-        <p className="portal-email-preview__logo">{b.logoLabel}</p>
+        <p className="portal-email-preview__logo">{shop.name}</p>
         <p className="portal-email-preview__meta">
           <span className="portal-email-preview__badge">Sent automatically</span>
           To: {invite.contact} &lt;{invite.email}&gt;
@@ -48,7 +48,7 @@ function EmailPreview({
       <div className="portal-email-preview__body">
         <p>Hi {invite.contact.split(" ")[0] ?? "there"},</p>
         <p>
-          {customer?.name ?? "Your team"} asked Northridge Steel to finalize requirements for{" "}
+          {customer?.name ?? "Your team"} asked {shop.name} to finalize requirements for{" "}
           <strong>{job.name}</strong>. Review the checklist and sign when ready.
         </p>
         <p>

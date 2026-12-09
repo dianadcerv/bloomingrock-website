@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  getDashboardNotificationsForEmail,
   notificationRecipientsForChange,
   type WorkflowChangeProposal,
 } from "./workflow-changes.ts";
@@ -20,6 +21,17 @@ function threadChange(
     ...overrides,
   };
 }
+
+describe("workflow dashboard notifications", () => {
+  it("uses the job shop name in email subjects", () => {
+    const items = getDashboardNotificationsForEmail("maya@northridge.demo");
+    assert.ok(items.length > 0);
+    assert.ok(
+      items.every((n) => n.emailSubject.startsWith("[Northridge Steel] Workflow:")),
+      "northridge demo jobs use northridge branding in subjects",
+    );
+  });
+});
 
 describe("workflow notification recipients", () => {
   it("notifies only thread participants, not other job viewers", () => {

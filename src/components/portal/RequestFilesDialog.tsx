@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { OpenQuestion } from "@/components/portal/DemoNotes";
+import { OpenQuestion } from "@/components/portal/PortalUi";
 import { createFileRequest, uploadLinkHref } from "@/lib/portal/intake-store";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";
 

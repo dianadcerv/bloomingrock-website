@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { showPortalOpenQuestions } from "@/lib/portal/portal-flags";
 
 type DemoNote = { id: string; text: string };
 
@@ -27,6 +28,8 @@ export function formatDemoNote(text: string) {
     .replace(/\s*\(BLO-\d+[^)]*\)/gi, "")
     .trim();
 }
+
+const OPEN_QUESTIONS_ENABLED = showPortalOpenQuestions();
 
 export function DemoNotesProvider({ children }: { children: ReactNode }) {
   const [notes, setNotes] = useState<DemoNote[]>([]);
@@ -47,9 +50,9 @@ export function DemoNotesProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ register, unregister }), [register, unregister]);
 
   return (
-    <DemoNotesContext.Provider value={value}>
+    <DemoNotesContext.Provider value={OPEN_QUESTIONS_ENABLED ? value : { register: () => {}, unregister: () => {} }}>
       {children}
-      <DemoNotesDrawer notes={notes} />
+      {OPEN_QUESTIONS_ENABLED ? <DemoNotesDrawer notes={notes} /> : null}
     </DemoNotesContext.Provider>
   );
 }
@@ -71,6 +74,7 @@ export function OpenQuestion({ children }: { children: ReactNode }) {
   const text = typeof children === "string" ? children : String(children);
 
   useEffect(() => {
+    if (!OPEN_QUESTIONS_ENABLED) return;
     register(reactId, text);
     return () => unregister(reactId);
   }, [reactId, text, register, unregister]);

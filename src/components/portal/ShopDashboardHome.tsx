@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DashboardNotificationsLive } from "@/components/portal/DashboardNotificationsLive";
-import { OpenQuestion } from "@/components/portal/DemoNotes";
-import { ModuleCard, Badge } from "@/components/portal/PortalUi";
+import { ModuleCard, Badge, OpenQuestion } from "@/components/portal/PortalUi";
 import { SummaryMetricTile } from "@/components/portal/SummaryMetricTile";
 import type { DashboardNotification } from "@/lib/portal/workflow-changes";
 import type {
@@ -45,6 +44,8 @@ function WipMobileList({ jobs }: { jobs: WorkJobRow[] }) {
 }
 
 export function ShopDashboardHome({
+  shopName,
+  shopId,
   firstName,
   email,
   notifications,
@@ -55,6 +56,8 @@ export function ShopDashboardHome({
   navModules,
   customerFilterOptions,
 }: {
+  shopName: string;
+  shopId: "northridge" | "heaterco" | null;
   firstName: string;
   email: string;
   notifications: DashboardNotification[];
@@ -90,7 +93,7 @@ export function ShopDashboardHome({
     <div className="portal-dashboard">
       <header className="portal-dashboard__hero">
         <div>
-          <p className="portal-intro__eyebrow">Northridge Steel · Shop home</p>
+          <p className="portal-intro__eyebrow">{shopName} · Shop home</p>
           <h1 className="portal-intro__title">Good morning, {firstName}</h1>
           <p className="portal-dashboard__lede">What needs you today?</p>
         </div>
@@ -278,10 +281,24 @@ export function ShopDashboardHome({
           <Link className="btn btn--primary" href="/customers">
             New job
           </Link>
-          <Link className="btn btn--quiet portal-btn-quiet" href="/jobs/access-platform/transcript">
-            Upload transcript
+          <Link
+            className="btn btn--quiet portal-btn-quiet"
+            href={
+              shopId === "heaterco"
+                ? "/jobs/lakeshore-cartridge-heaters/sources"
+                : "/jobs/access-platform/transcript"
+            }
+          >
+            {shopId === "heaterco" ? "Open sources" : "Upload transcript"}
           </Link>
-          <Link className="btn btn--quiet portal-btn-quiet" href="/jobs/access-platform/knowledge">
+          <Link
+            className="btn btn--quiet portal-btn-quiet"
+            href={
+              shopId === "heaterco"
+                ? "/jobs/lakeshore-cartridge-heaters/knowledge"
+                : "/jobs/access-platform/knowledge"
+            }
+          >
             Add expert tip
           </Link>
         </div>
