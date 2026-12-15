@@ -338,9 +338,3 @@ export const INTEGRATIONS_DEMO = {
 export function getAdminShop(shopId: string) {
   return DEMO_ADMIN_SHOPS.find((s) => s.id === shopId) ?? null;
 }
-
-export function shopIdForSessionOrg(org: string) {
-  if (org === "Northridge Steel") return "northridge";
-  if (org === HEATER_DEMO_SHOP_DISPLAY_NAME) return "heaterco";
-  return null;
-}

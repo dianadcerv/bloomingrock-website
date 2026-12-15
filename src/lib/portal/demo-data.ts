@@ -1136,20 +1136,6 @@ export function getProjectForJob(job: DemoJob) {
   return getProject(job.projectId);
 }
 
-export function inboxItemsByCustomer() {
-  const groups = new Map<string, InboxItem[]>();
-  for (const item of INBOX_ITEMS) {
-    const id = item.suggested.customerId;
-    const list = groups.get(id) ?? [];
-    list.push(item);
-    groups.set(id, list);
-  }
-  return DEMO_CUSTOMERS.map((customer) => ({
-    customer,
-    items: groups.get(customer.id) ?? [],
-  })).filter((group) => group.items.length > 0);
-}
-
 export function getSource(job: DemoJob, sourceId: string) {
   return job.sources.find((source) => source.id === sourceId) ?? null;
 }

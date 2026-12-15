@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getJob, getProject } from "./demo-data.ts";
+import { getJob } from "./demo-data.ts";
 import {
   buyerCustomerIdForEmail,
+  jobCustomerId,
   jobsForSession,
   sessionCanAccessJob,
 } from "./access.ts";
-
-function jobCustomerId(job: NonNullable<ReturnType<typeof getJob>>) {
-  const project = getProject(job.projectId);
-  return project?.customerId ?? null;
-}
 
 describe("buyer job access", () => {
   it("scopes jobs per customer login", () => {

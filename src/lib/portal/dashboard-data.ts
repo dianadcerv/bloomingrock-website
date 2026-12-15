@@ -4,7 +4,6 @@ import { getDemoShopBrandingById, shopIdForSession } from "./demo-shop";
 import type { AuditEntry, DemoJob, StatusPillTone } from "./demo-data";
 import {
   DEMO_CUSTOMER,
-  DEMO_CUSTOMERS,
   DEMO_PROJECT,
   getCustomerForJob,
   getProjectForJob,
@@ -540,9 +539,3 @@ export function getShopNavModules(session: PortalSession): ShopNavModule[] {
     },
   ];
 }
-
-/** @deprecated Use customerFilterOptions(session) */
-export const CUSTOMER_FILTER_OPTIONS = [
-  { id: "all", label: "All customers" },
-  ...DEMO_CUSTOMERS.map((c) => ({ id: c.id, label: c.name })),
-];
