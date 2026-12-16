@@ -1,13 +1,16 @@
 import type { PortalSession } from "@/lib/portal/session";
 import { customersForSession, inboxForSession, jobsForSession, jobsInShop } from "./access";
-import { getDemoShopBrandingById, shopIdForSession } from "./demo-shop";
-import type { AuditEntry, DemoJob, StatusPillTone } from "./demo-data";
+import {
+  getDemoShopBrandingForBuyer,
+  shopIdForSession,
+  type DemoShopId,
+} from "./demo-shop";
+import type { AuditEntry, DemoJob, InboxItem, StatusPillTone } from "./demo-data";
 import {
   DEMO_CUSTOMER,
   DEMO_PROJECT,
   getCustomerForJob,
   getProjectForJob,
-  JOBS,
   jobOwnerRole,
   jobStatusLabel,
   jobStatusPillTone,
@@ -48,6 +51,19 @@ export type WorkJobRow = {
   stageSince: string;
 };
 
+/** Inbox messages featured on shop home (demo storytelling). New shops use every inbox row. */
+const FEATURED_INBOX_IDS: Partial<Record<DemoShopId, string[]>> = {
+  northridge: ["in-1", "in-2"],
+  heaterco: ["hc-in-1"],
+};
+
+/** Optional copy tweaks so hero inbox rows match the guided demo. */
+const INBOX_ATTENTION_DETAIL: Partial<Record<string, string>> = {
+  "in-1": "Need a platform off Line 3 — Meridian Food Plants",
+  "in-2": "Small guard email attaches to platform + guard",
+  "hc-in-1": "RFQ: 12 cartridge heaters - Lakeshore Mold Systems",
+};
+
 function countNeedsReview(jobs: DemoJob[]) {
   return jobs.reduce(
     (n, job) => n + job.checklist.filter((c) => c.reviewState === "needs-review").length,
@@ -57,6 +73,229 @@ function countNeedsReview(jobs: DemoJob[]) {
 
 function countDraftQuestions(jobs: DemoJob[]) {
   return jobs.reduce((n, job) => n + job.questions.length, 0);
+}
+
+function featuredInboxIds(shopId: DemoShopId, inbox: InboxItem[]) {
+  const configured = FEATURED_INBOX_IDS[shopId];
+  const ids = configured ?? inbox.map((item) => item.id);
+  return ids.filter((id) => inbox.some((item) => item.id === id));
+}
+
+function inboxAttentionDetail(item: InboxItem) {
+  return INBOX_ATTENTION_DETAIL[item.id] ?? `${item.subject} — ${item.suggested.customer}`;
+}
+
+function conflictAttentionDetail(job: DemoJob) {
+  if (job.conflicts.length === 0) {
+    return `${job.name}: reconcile conflicting sources`;
+  }
+  if (job.conflicts.length === 1) {
+    const c = job.conflicts[0]!;
+    return `${job.name}: ${c.field.toLowerCase()} ${c.left.value} vs ${c.right.value}`;
+  }
+  const fields = job.conflicts.map((c) => c.field.toLowerCase());
+  const tail =
+    fields.length > 1 ? `${fields.slice(0, -1).join(", ")}, and ${fields.at(-1)}` : fields[0];
+  return `${job.name}: ${tail} across sources`;
+}
+
+function conflictAttentionTitle(job: DemoJob) {
+  if (job.cpqHandoff) return "Resolve RFQ conflicts";
+  if (job.conflicts.length > 1) return "Resolve conflict";
+  return "Resolve conflict";
+}
+
+function missingChecklistDetail(job: DemoJob) {
+  const labels = job.checklist.filter((c) => c.status === "missing").map((c) => c.label);
+  if (labels.length === 0) return `${job.name}: close missing-info checklist`;
+  return labels.join(", ");
+}
+
+function draftQuestionsDetail(job: DemoJob) {
+  const drafts = job.questions.filter((q) => !q.sent);
+  if (drafts.length === 0) return "";
+  if (drafts.length <= 2) {
+    const topics = drafts.map((q) => {
+      const head = q.prompt.split(/[—?]/)[0]?.trim() ?? q.prompt;
+      return head.length > 40 ? `${head.slice(0, 37)}...` : head;
+    });
+    return `${topics.join(" + ")} drafted, not sent`;
+  }
+  return `${drafts.map((q) => q.prompt.split(" ")[0]).join(", ")} - DRAFT, NOT SENT`;
+}
+
+function waitingCustomerDetail(job: DemoJob) {
+  const missing = job.checklist.find((c) => c.status === "missing");
+  if (missing) return `${job.name}: ${missing.label.toLowerCase()} missing`;
+  return `${job.name}: ${job.summary.split(".")[0] ?? job.summary}`;
+}
+
+function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
+  const shopId = shopIdForSession(session);
+  if (!shopId) return [];
+
+  const jobs = jobsInShop(session);
+  const inbox = inboxForSession(session);
+  const rows: AttentionRow[] = [];
+  let urgency = 0;
+
+  for (const wf of getWorkflowWaitingAttention(session.email)) {
+    rows.push({ ...wf, urgency: urgency++ });
+  }
+
+  const featuredInbox = featuredInboxIds(shopId, inbox)
+    .map((id) => inbox.find((i) => i.id === id))
+    .filter((item): item is InboxItem => !!item);
+  const singleMatchInbox = featuredInbox.filter((item) => item.suggested.jobIds.length === 1);
+  const dualMatchInbox = featuredInbox.filter((item) => item.suggested.jobIds.length > 1);
+
+  function pushInboxAttention(item: InboxItem, dual: boolean) {
+    rows.push({
+      id: `att-in-${item.id}`,
+      urgency: urgency++,
+      title: dual ? "Confirm dual job match" : "Confirm inbox match",
+      detail: inboxAttentionDetail(item),
+      statusLabel: "Needs confirm",
+      tone: "draft",
+      actionLabel: "Confirm match",
+      href: `/inbox/${item.id}`,
+    });
+  }
+
+  for (const item of singleMatchInbox) {
+    pushInboxAttention(item, false);
+  }
+
+  for (const job of jobs) {
+    if (job.status === "controlled-hold" || job.controlledHold) {
+      rows.push({
+        id: `att-controlled-${job.id}`,
+        urgency: urgency++,
+        title: "Possible controlled job",
+        detail: `${job.name}: ITAR / export-controlled / CUI markings — not processed`,
+        statusLabel: "Controlled",
+        tone: "conflict",
+        actionLabel: "Open job",
+        href: `/jobs/${job.id}`,
+      });
+    }
+  }
+
+  for (const job of jobs) {
+    if (job.status !== "conflict" && job.conflicts.length === 0) continue;
+    rows.push({
+      id: `att-conflict-${job.id}`,
+      urgency: urgency++,
+      title: conflictAttentionTitle(job),
+      detail: conflictAttentionDetail(job),
+      statusLabel: jobStatusLabel(job.status),
+      tone: jobStatusPillTone(job.status),
+      actionLabel: job.cpqHandoff ? "Open job" : "Resolve conflict",
+      href: `/jobs/${job.id}`,
+    });
+  }
+
+  for (const job of jobs) {
+    const reviewCount = job.checklist.filter((c) => c.reviewState === "needs-review").length;
+    if (reviewCount === 0) continue;
+    if (job.cpqHandoff && job.status === "conflict") continue;
+    rows.push({
+      id: `att-review-${job.id}`,
+      urgency: urgency++,
+      title: "Review interpretations",
+      detail: `${job.name}: ${reviewCount} checklist lines need a person`,
+      statusLabel: "Needs review",
+      tone: "assumed",
+      actionLabel: "Review",
+      href: `/jobs/${job.id}`,
+    });
+  }
+
+  for (const job of jobs) {
+    if (!job.cpqHandoff) continue;
+    const missing = job.checklist.filter((c) => c.status === "missing");
+    if (missing.length === 0) continue;
+    rows.push({
+      id: `att-missing-${job.id}`,
+      urgency: urgency++,
+      title: "Missing-info checklist",
+      detail: missingChecklistDetail(job),
+      statusLabel: "Missing",
+      tone: "missing",
+      actionLabel: "Review",
+      href: `/jobs/${job.id}/missing`,
+    });
+  }
+
+  for (const item of dualMatchInbox) {
+    pushInboxAttention(item, true);
+  }
+
+  for (const job of jobs) {
+    if (job.status !== "waiting-on-customer") continue;
+    rows.push({
+      id: `att-waiting-${job.id}`,
+      urgency: urgency++,
+      title: "Waiting on customer",
+      detail: waitingCustomerDetail(job),
+      statusLabel: jobStatusLabel(job.status),
+      tone: jobStatusPillTone(job.status),
+      actionLabel: "Review",
+      href: `/jobs/${job.id}`,
+    });
+  }
+
+  for (const job of jobs) {
+    const drafts = job.questions.filter((q) => !q.sent);
+    if (drafts.length === 0) continue;
+    rows.push({
+      id: `att-drafts-${job.id}`,
+      urgency: urgency++,
+      title: drafts.length > 1 ? "Clarifying question drafts" : "Send customer draft",
+      detail: draftQuestionsDetail(job),
+      statusLabel: "DRAFT, NOT SENT",
+      tone: "draft",
+      actionLabel: drafts.length > 1 ? "Edit drafts" : "Send draft",
+      href: `/jobs/${job.id}/missing`,
+    });
+  }
+
+  for (const job of jobs) {
+    if (job.status !== "ready-for-signoff") continue;
+    rows.push({
+      id: `att-signoff-${job.id}`,
+      urgency: urgency++,
+      title: job.cpqHandoff ? "Requirements ready for review" : "Sign-off invite sent",
+      detail: job.cpqHandoff
+        ? `${job.name}: shop review before CPQ handoff (demo)`
+        : `${job.name}: automatic sign-off code emailed — review checklist on sign-off page`,
+      statusLabel: jobStatusLabel(job.status),
+      tone: jobStatusPillTone(job.status),
+      actionLabel: job.cpqHandoff ? "Open job" : "Review",
+      href: job.cpqHandoff ? `/jobs/${job.id}` : `/jobs/${job.id}/workflow`,
+    });
+  }
+
+  for (const job of jobs) {
+    if (!job.handoffBlockers?.length) continue;
+    const blocked =
+      job.status === "conflict" ||
+      job.conflicts.length > 0 ||
+      job.checklist.some((c) => c.status === "missing");
+    if (!blocked) continue;
+    rows.push({
+      id: `att-handoff-${job.id}`,
+      urgency: urgency++,
+      title: "Ready for handoff (blocked)",
+      detail: `Sign-off blocked until ${job.handoffBlockers.map((b) => b.toLowerCase()).join(", ")} are cleared`,
+      statusLabel: "Blocked",
+      tone: "conflict",
+      actionLabel: "Preview packet",
+      href: `/jobs/${job.id}/handoff`,
+    });
+  }
+
+  return rows;
 }
 
 export function getShopSummaryTiles(session: PortalSession): SummaryTile[] {
@@ -111,172 +350,11 @@ export function getShopSummaryTiles(session: PortalSession): SummaryTile[] {
   ];
 }
 
-function getHeaterShopAttentionItems(limit?: number): AttentionRow[] {
-  const job = JOBS.find((j) => j.id === "lakeshore-cartridge-heaters")!;
-  const rows: AttentionRow[] = [
-    {
-      id: "hc-att-in",
-      urgency: 1,
-      title: "Confirm inbox match",
-      detail: "RFQ: 12 cartridge heaters - Lakeshore Mold Systems",
-      statusLabel: "Needs confirm",
-      tone: "draft",
-      actionLabel: "Confirm match",
-      href: "/inbox/hc-in-1",
-    },
-    {
-      id: "hc-att-conflicts",
-      urgency: 2,
-      title: "Resolve RFQ conflicts",
-      detail: `${job.name}: voltage, wattage, temp, leads, and hole fit across sources`,
-      statusLabel: jobStatusLabel(job.status),
-      tone: jobStatusPillTone(job.status),
-      actionLabel: "Open job",
-      href: "/jobs/lakeshore-cartridge-heaters",
-    },
-    {
-      id: "hc-att-missing",
-      urgency: 3,
-      title: "Missing-info checklist",
-      detail: "Prior part number, environment, new design vs replacement",
-      statusLabel: "Missing",
-      tone: "missing",
-      actionLabel: "Review",
-      href: "/jobs/lakeshore-cartridge-heaters/missing",
-    },
-    {
-      id: "hc-att-drafts",
-      urgency: 4,
-      title: "Clarifying question drafts",
-      detail: "Voltage, wattage/temp, hole, leads, prior part, UL - DRAFT, NOT SENT",
-      statusLabel: "DRAFT, NOT SENT",
-      tone: "draft",
-      actionLabel: "Edit drafts",
-      href: "/jobs/lakeshore-cartridge-heaters/missing",
-    },
-    {
-      id: "hc-att-handoff",
-      urgency: 5,
-      title: "Ready for handoff (blocked)",
-      detail: "Sign-off blocked until voltage, wattage/temp/material, hole fit, and leads are cleared",
-      statusLabel: "Blocked",
-      tone: "conflict",
-      actionLabel: "Preview packet",
-      href: "/jobs/lakeshore-cartridge-heaters/handoff",
-    },
-  ];
-  return limit ? rows.slice(0, limit) : rows;
-}
-
 export function getShopAttentionItems(
   session: PortalSession,
   limit?: number,
 ): AttentionRow[] {
-  if (shopIdForSession(session) === "heaterco") {
-    return getHeaterShopAttentionItems(limit);
-  }
-
-  const shopEmail = session.email;
-  const platform = JOBS.find((j) => j.id === "access-platform")!;
-  const guard = JOBS.find((j) => j.id === "machine-guard")!;
-  const stair = JOBS.find((j) => j.id === "warehouse-b-stair")!;
-  const controlled = JOBS.find((j) => j.id === "itar-mezz-guard")!;
-
-  const workflowRows: AttentionRow[] = getWorkflowWaitingAttention(shopEmail).map((wf) => ({
-    id: wf.id,
-    urgency: wf.urgency,
-    title: wf.title,
-    detail: wf.detail,
-    statusLabel: wf.statusLabel,
-    tone: wf.tone,
-    actionLabel: wf.actionLabel,
-    href: wf.href,
-  }));
-
-  const rows: AttentionRow[] = [
-    ...workflowRows,
-    {
-      id: "att-in-1",
-      urgency: 1,
-      title: "Confirm inbox match",
-      detail: "Need a platform off Line 3 — Meridian Food Plants",
-      statusLabel: "Needs confirm",
-      tone: "draft",
-      actionLabel: "Confirm match",
-      href: "/inbox/in-1",
-    },
-    {
-      id: "att-controlled",
-      urgency: 2,
-      title: "Possible controlled job",
-      detail: `${controlled.name}: ITAR / export-controlled / CUI markings — not processed`,
-      statusLabel: "Controlled",
-      tone: "conflict",
-      actionLabel: "Open job",
-      href: "/jobs/itar-mezz-guard",
-    },
-    {
-      id: "att-conflict",
-      urgency: 3,
-      title: "Resolve conflict",
-      detail: `${platform.name}: clear width 48 in. vs 54 in.`,
-      statusLabel: jobStatusLabel(platform.status),
-      tone: jobStatusPillTone(platform.status),
-      actionLabel: "Resolve conflict",
-      href: "/jobs/access-platform",
-    },
-    {
-      id: "att-review-platform",
-      urgency: 4,
-      title: "Review interpretations",
-      detail: `${platform.name}: ${platform.checklist.filter((c) => c.reviewState === "needs-review").length} checklist lines need a person`,
-      statusLabel: "Needs review",
-      tone: "assumed",
-      actionLabel: "Review",
-      href: "/jobs/access-platform",
-    },
-    {
-      id: "att-in-2",
-      urgency: 5,
-      title: "Confirm dual job match",
-      detail: "Small guard email attaches to platform + guard",
-      statusLabel: "Needs confirm",
-      tone: "draft",
-      actionLabel: "Confirm match",
-      href: "/inbox/in-2",
-    },
-    {
-      id: "att-waiting",
-      urgency: 6,
-      title: "Waiting on customer",
-      detail: `${guard.name}: opening size missing`,
-      statusLabel: jobStatusLabel(guard.status),
-      tone: jobStatusPillTone(guard.status),
-      actionLabel: "Review",
-      href: "/jobs/machine-guard",
-    },
-    {
-      id: "att-drafts",
-      urgency: 7,
-      title: "Send customer draft",
-      detail: "Width + load rating questions drafted, not sent",
-      statusLabel: "DRAFT, NOT SENT",
-      tone: "draft",
-      actionLabel: "Send draft",
-      href: "/jobs/access-platform/missing",
-    },
-    {
-      id: "att-stair",
-      urgency: 8,
-      title: "Sign-off invite sent",
-      detail: `${stair.name}: automatic sign-off code emailed — review checklist on sign-off page`,
-      statusLabel: jobStatusLabel(stair.status),
-      tone: jobStatusPillTone(stair.status),
-      actionLabel: "Review",
-      href: "/jobs/warehouse-b-stair/workflow",
-    },
-  ];
-
+  const rows = buildShopAttentionRows(session);
   return limit ? rows.slice(0, limit) : rows;
 }
 
@@ -367,6 +445,8 @@ export function getCustomerSummaryTiles(session: PortalSession): SummaryTile[] {
 
 export function getCustomerWaitingItems(session: PortalSession): AttentionRow[] {
   const jobs = jobsForSession(session);
+  const buyerShopId = jobs[0] ? jobShopId(jobs[0]) : undefined;
+  const shopName = getDemoShopBrandingForBuyer(session, buyerShopId).name;
   const rows: AttentionRow[] = [];
 
   for (const wf of getWorkflowWaitingAttention(session.email)) {
@@ -384,10 +464,9 @@ export function getCustomerWaitingItems(session: PortalSession): AttentionRow[] 
 
   for (const job of jobs) {
     if (job.status === "conflict") {
-      const conflictDetail =
-        job.id === "lakeshore-cartridge-heaters"
-          ? `${job.name}: your shop is reconciling the RFQ sources before handoff to CPQ (demo).`
-          : `${job.name}: your shop is reconciling sources before sign-off (demo: width conflict on the access platform).`;
+      const conflictDetail = job.cpqHandoff
+        ? `${job.name}: your shop is reconciling the RFQ sources before handoff to CPQ (demo).`
+        : `${job.name}: your shop is reconciling sources before sign-off (demo).`;
       rows.push({
         id: `conflict-${job.id}`,
         urgency: 0,
@@ -431,7 +510,7 @@ export function getCustomerWaitingItems(session: PortalSession): AttentionRow[] 
         rows.push({
           id: `req-${q.id}`,
           urgency: 3,
-          title: `Upcoming request from ${getDemoShopBrandingById(jobShopId(job)).name}`,
+          title: `Upcoming request from ${shopName}`,
           detail: q.prompt,
           statusLabel: "Action needed",
           tone: "draft",
