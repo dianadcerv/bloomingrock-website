@@ -47,6 +47,12 @@ const HEATER_MARKERS = [
 ] as const;
 
 describe("shop attention items", () => {
+  it("keeps dual-match inbox in the seven-row dashboard slice", () => {
+    const session = shopSession("maya@northridge.demo");
+    const rows = getShopAttentionItems(session, 7);
+    assert.ok(rows.some((r) => r.title === "Confirm dual job match"));
+  });
+
   it("builds northridge rows from shop data without heater job links", () => {
     const session = shopSession("maya@northridge.demo");
     const rows = getShopAttentionItems(session);
@@ -57,6 +63,15 @@ describe("shop attention items", () => {
     }
     assert.ok(rows.some((r) => r.href.includes("access-platform") || r.href.includes("itar-mezz-guard")));
     assert.ok(rows.some((r) => r.title.includes("workflow") || r.href.includes("/workflow")));
+  });
+
+  it("builds attention for superadmin using northridge demo scope", () => {
+    const session = shopSession("diana@bloomingrock.demo");
+    const rows = getShopAttentionItems(session);
+    assert.ok(rows.length > 0);
+    assert.ok(rows.some((r) => r.href.includes("access-platform")));
+    const blob = serializeAttention(rows);
+    assert.equal(blob.includes("lakeshore-cartridge-heaters"), false);
   });
 
   it("builds heater rows from shop data without northridge strings", () => {

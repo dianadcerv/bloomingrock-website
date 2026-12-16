@@ -2,6 +2,7 @@ import type { PortalSession } from "@/lib/portal/session";
 import { customersForSession, inboxForSession, jobsForSession, jobsInShop } from "./access";
 import {
   getDemoShopBrandingForBuyer,
+  jobBelongsToShop,
   shopIdForSession,
   type DemoShopId,
 } from "./demo-shop";
@@ -11,6 +12,8 @@ import {
   DEMO_PROJECT,
   getCustomerForJob,
   getProjectForJob,
+  INBOX_ITEMS,
+  JOBS,
   jobOwnerRole,
   jobStatusLabel,
   jobStatusPillTone,
@@ -130,12 +133,42 @@ function waitingCustomerDetail(job: DemoJob) {
   return `${job.name}: ${job.summary.split(".")[0] ?? job.summary}`;
 }
 
-function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
-  const shopId = shopIdForSession(session);
-  if (!shopId) return [];
+/** Superadmin has no shop on the session; attention still follows the Northridge guided demo. */
+function attentionShopId(session: PortalSession): DemoShopId {
+  return shopIdForSession(session) ?? "northridge";
+}
 
-  const jobs = jobsInShop(session);
-  const inbox = inboxForSession(session);
+function jobsForAttention(session: PortalSession, shopId: DemoShopId) {
+  if (shopIdForSession(session)) return jobsInShop(session);
+  return JOBS.filter((job) => jobBelongsToShop(jobShopId(job), shopId));
+}
+
+function inboxForAttention(session: PortalSession, shopId: DemoShopId) {
+  if (shopIdForSession(session)) return inboxForSession(session);
+  return INBOX_ITEMS.filter((item) => jobBelongsToShop(item.shopId ?? "northridge", shopId));
+}
+
+function jobForReviewAttention(jobs: DemoJob[]): DemoJob | null {
+  const candidates = jobs.filter((job) => {
+    const reviewCount = job.checklist.filter((c) => c.reviewState === "needs-review").length;
+    if (reviewCount === 0) return false;
+    if (job.cpqHandoff && job.status === "conflict") return false;
+    return true;
+  });
+  if (candidates.length === 0) return null;
+  const conflictWithReview = candidates.find((j) => j.status === "conflict");
+  if (conflictWithReview) return conflictWithReview;
+  return candidates.reduce((best, job) => {
+    const count = job.checklist.filter((c) => c.reviewState === "needs-review").length;
+    const bestCount = best.checklist.filter((c) => c.reviewState === "needs-review").length;
+    return count > bestCount ? job : best;
+  });
+}
+
+function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
+  const shopId = attentionShopId(session);
+  const jobs = jobsForAttention(session, shopId);
+  const inbox = inboxForAttention(session, shopId);
   const rows: AttentionRow[] = [];
   let urgency = 0;
 
@@ -195,19 +228,18 @@ function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
     });
   }
 
-  for (const job of jobs) {
-    const reviewCount = job.checklist.filter((c) => c.reviewState === "needs-review").length;
-    if (reviewCount === 0) continue;
-    if (job.cpqHandoff && job.status === "conflict") continue;
+  const reviewJob = jobForReviewAttention(jobs);
+  if (reviewJob) {
+    const reviewCount = reviewJob.checklist.filter((c) => c.reviewState === "needs-review").length;
     rows.push({
-      id: `att-review-${job.id}`,
+      id: `att-review-${reviewJob.id}`,
       urgency: urgency++,
       title: "Review interpretations",
-      detail: `${job.name}: ${reviewCount} checklist lines need a person`,
+      detail: `${reviewJob.name}: ${reviewCount} checklist lines need a person`,
       statusLabel: "Needs review",
       tone: "assumed",
       actionLabel: "Review",
-      href: `/jobs/${job.id}`,
+      href: `/jobs/${reviewJob.id}`,
     });
   }
 
