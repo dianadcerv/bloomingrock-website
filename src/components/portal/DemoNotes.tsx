@@ -22,7 +22,7 @@ type DemoNotesContextValue = {
 const DemoNotesContext = createContext<DemoNotesContextValue | null>(null);
 
 /** Strip internal ticket IDs from demo copy shown to users. */
-export function formatDemoNote(text: string) {
+function formatDemoNote(text: string) {
   return text
     .replace(/^(W[\d.]+(?:\s*\/\s*BLO-\d+)?|BLO-\d+)\s*[—–-]\s*/i, "")
     .replace(/\s*\(BLO-\d+[^)]*\)/gi, "")

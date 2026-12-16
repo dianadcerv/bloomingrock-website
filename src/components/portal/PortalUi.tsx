@@ -87,8 +87,3 @@ export function PageIntro({
     </header>
   );
 }
-
-/** @deprecated Use InterpretationMarker or ProvenanceMarks */
-export function SuggestionBadge() {
-  return <Badge tone="info">Needs a check</Badge>;
-}

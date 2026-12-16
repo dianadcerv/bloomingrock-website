@@ -6,12 +6,12 @@ import { DashboardNotificationsLive } from "@/components/portal/DashboardNotific
 import { ModuleCard, Badge, OpenQuestion } from "@/components/portal/PortalUi";
 import { SummaryMetricTile } from "@/components/portal/SummaryMetricTile";
 import type { DashboardNotification } from "@/lib/portal/workflow-changes";
-import type {
-  AttentionRow,
-  SummaryTile,
-  WorkJobRow,
+import {
+  groupJobsByStage,
+  type AttentionRow,
+  type SummaryTile,
+  type WorkJobRow,
 } from "@/lib/portal/dashboard-data";
-import { groupJobsByStage } from "@/lib/portal/dashboard-data";
 import { PROTOTYPE_OPEN_QUESTIONS } from "@/lib/portal/open-questions";
 
 function attentionBadgeTone(tone: AttentionRow["tone"]) {
