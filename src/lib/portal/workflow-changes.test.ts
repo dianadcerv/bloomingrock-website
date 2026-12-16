@@ -30,6 +30,11 @@ describe("workflow dashboard notifications", () => {
       items.every((n) => n.emailSubject.startsWith("[Northridge Steel] Workflow:")),
       "northridge demo jobs use northridge branding in subjects",
     );
+    assert.equal(
+      items.some((n) => n.emailSubject.includes("[Heater Co.")),
+      false,
+      "northridge notifications must not use heater branding",
+    );
   });
 });
 
