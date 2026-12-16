@@ -5,6 +5,7 @@ import {
   shopIdForSession,
   type DemoShopId,
 } from "./demo-shop";
+import { isShopStaff } from "./roles";
 import type { AuditEntry, DemoJob, InboxItem, StatusPillTone } from "./demo-data";
 import {
   DEMO_CUSTOMER,
@@ -75,7 +76,15 @@ function countDraftQuestions(jobs: DemoJob[]) {
   return jobs.reduce((n, job) => n + job.questions.length, 0);
 }
 
-function featuredInboxIds(shopId: DemoShopId, inbox: InboxItem[]) {
+function featuredInboxIds(shopId: DemoShopId | null, inbox: InboxItem[]) {
+  if (!shopId) {
+    return inbox
+      .filter((item) => {
+        const configured = FEATURED_INBOX_IDS[item.shopId ?? "northridge"];
+        return configured ? configured.includes(item.id) : true;
+      })
+      .map((item) => item.id);
+  }
   const configured = FEATURED_INBOX_IDS[shopId];
   const ids = configured ?? inbox.map((item) => item.id);
   return ids.filter((id) => inbox.some((item) => item.id === id));
@@ -131,9 +140,9 @@ function waitingCustomerDetail(job: DemoJob) {
 }
 
 function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
-  const shopId = shopIdForSession(session);
-  if (!shopId) return [];
+  if (!isShopStaff(session.role)) return [];
 
+  const shopId = shopIdForSession(session);
   const jobs = jobsInShop(session);
   const inbox = inboxForSession(session);
   const rows: AttentionRow[] = [];
@@ -195,6 +204,10 @@ function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
     });
   }
 
+  for (const item of dualMatchInbox) {
+    pushInboxAttention(item, true);
+  }
+
   for (const job of jobs) {
     const reviewCount = job.checklist.filter((c) => c.reviewState === "needs-review").length;
     if (reviewCount === 0) continue;
@@ -225,10 +238,6 @@ function buildShopAttentionRows(session: PortalSession): AttentionRow[] {
       actionLabel: "Review",
       href: `/jobs/${job.id}/missing`,
     });
-  }
-
-  for (const item of dualMatchInbox) {
-    pushInboxAttention(item, true);
   }
 
   for (const job of jobs) {

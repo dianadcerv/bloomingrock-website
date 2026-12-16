@@ -70,6 +70,27 @@ describe("shop attention items", () => {
     assert.ok(rows.every((r) => r.href.includes("lakeshore-cartridge-heaters") || r.href.includes("hc-in")));
     assert.ok(rows.some((r) => r.title.toLowerCase().includes("rfq") || r.title.toLowerCase().includes("conflict")));
   });
+
+  it("keeps dual-match inbox in northridge home 7-row slice after single-match", () => {
+    const session = shopSession("maya@northridge.demo");
+    const homeRows = getShopAttentionItems(session, 7);
+    const singleIdx = homeRows.findIndex((r) => r.href === "/inbox/in-1");
+    const dualIdx = homeRows.findIndex((r) => r.href === "/inbox/in-2");
+    assert.ok(singleIdx >= 0, "single-match inbox row is on shop home");
+    assert.ok(dualIdx >= 0, "dual-match inbox row is within the 7-row shop home slice");
+    assert.ok(singleIdx < dualIdx, "single-match inbox stays ahead of dual-match");
+  });
+
+  it("builds attention rows for superadmin sessions and returns empty for buyers", () => {
+    const superadmin = shopSession("diana@bloomingrock.demo");
+    const rows = getShopAttentionItems(superadmin);
+    assert.ok(rows.length >= 5, "superadmin sees attention items instead of an empty list");
+    assert.ok(rows.some((r) => r.href.includes("access-platform")));
+    assert.ok(rows.some((r) => r.href.includes("lakeshore-cartridge-heaters")));
+
+    const buyer = shopSession("jordan@meridian.demo");
+    assert.deepEqual(getShopAttentionItems(buyer), []);
+  });
 });
 
 describe("buyer waiting items — question drafts", () => {
