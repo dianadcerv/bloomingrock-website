@@ -46,7 +46,8 @@ describe("waitlist confirmation email", () => {
     assert.match(html, /bloomingrocksolutions\.com/);
     assert.match(text, /Diana Diaco Cervantes, Founder/);
     assert.match(text, /BloomingRock Solutions LLC/);
-    assert.match(text, /bloomingrocksolutions\.com/);
+    const signatureTail = text.split("BloomingRock Solutions LLC\n")[1]?.trim();
+    assert.equal(signatureTail, "https://bloomingrocksolutions.com");
   });
 
   it("uses the waitlist subject line", () => {

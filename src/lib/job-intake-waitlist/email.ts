@@ -76,7 +76,6 @@ Your next step: Reply to this email now with one example of how quote requests l
 
 Diana Diaco Cervantes, Founder
 BloomingRock Solutions LLC
-${WAITLIST_WEBSITE_LABEL}
 ${WAITLIST_WEBSITE_URL}
 `;
 
