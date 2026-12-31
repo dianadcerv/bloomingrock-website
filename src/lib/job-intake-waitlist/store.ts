@@ -62,8 +62,12 @@ export async function listWaitlistSignups(): Promise<WaitlistSignup[]> {
 
   for (const { pathname } of blobs) {
     if (!pathname.endsWith(".json")) continue;
-    const signup = await readJsonBlob<WaitlistSignup>(pathname, token);
-    if (signup?.email) signups.push(signup);
+    try {
+      const signup = await readJsonBlob<WaitlistSignup>(pathname, token);
+      if (signup?.email) signups.push(signup);
+    } catch {
+      // Skip unreadable blobs so one bad object does not break the admin list.
+    }
   }
 
   return signups.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

@@ -38,9 +38,9 @@ export function JobIntakeLaunchChecklistClient({
 
   function queueChecklistSave(completedIds: string[]) {
     startTransition(() => {
-      saveQueue.current = saveQueue.current.then(() =>
-        saveLaunchChecklistAction(completedIds),
-      );
+      saveQueue.current = saveQueue.current
+        .then(() => saveLaunchChecklistAction(completedIds))
+        .catch(() => undefined);
     });
   }
 

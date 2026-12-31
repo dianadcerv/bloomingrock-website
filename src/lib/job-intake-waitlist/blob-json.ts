@@ -2,18 +2,38 @@ type BlobAccess = "public" | "private";
 
 const PRIVATE_ACCESS = "private" as BlobAccess;
 
+export class BlobReadError extends Error {
+  constructor(
+    message: string,
+    readonly cause?: unknown,
+  ) {
+    super(message);
+    this.name = "BlobReadError";
+  }
+}
+
 export async function readJsonBlob<T>(
   pathname: string,
   token: string,
 ): Promise<T | null> {
-  const { get } = await import("@vercel/blob");
+  const { BlobNotFoundError, get } = await import("@vercel/blob");
   try {
-    const result = await get(pathname, { access: PRIVATE_ACCESS, token });
+    const result = await get(pathname, {
+      access: PRIVATE_ACCESS,
+      token,
+      useCache: false,
+    });
     if (!result) return null;
     const text = await new Response(result.stream).text();
-    return JSON.parse(text) as T;
-  } catch {
-    return null;
+    try {
+      return JSON.parse(text) as T;
+    } catch (parseError) {
+      throw new BlobReadError(`Invalid JSON at ${pathname}`, parseError);
+    }
+  } catch (err) {
+    if (err instanceof BlobReadError) throw err;
+    if (err instanceof BlobNotFoundError) return null;
+    throw new BlobReadError(`Failed to read ${pathname}`, err);
   }
 }
 
