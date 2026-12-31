@@ -215,7 +215,7 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
                 value={answer}
                 required
                 disabled={pending}
-                checked={govWork === answer}
+                checked={govWork === answer ? true : false}
                 onChange={() => {
                   setGovWork(answer);
                   if (answer !== "Yes") setSamRegistered("");
@@ -246,7 +246,7 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
                   value={answer}
                   required
                   disabled={pending}
-                  checked={samRegistered === answer}
+                  checked={samRegistered === answer ? true : false}
                   onChange={() => setSamRegistered(answer)}
                 />
                 {answer}

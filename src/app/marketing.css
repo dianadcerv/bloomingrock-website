@@ -1113,6 +1113,20 @@ fieldset.look-field legend {
   outline-offset: 2px;
 }
 
+.look-form--waitlist .look-form__radio-group--bordered .look-form__radio {
+  color: var(--moss);
+  cursor: pointer;
+}
+
+.look-form--waitlist .look-field__input,
+.look-form--waitlist .look-field__input option {
+  color: var(--moss);
+}
+
+.look-form--waitlist select.look-field__input:invalid {
+  color: #4a4740;
+}
+
 .look-form__radio {
   display: flex;
   align-items: flex-start;
