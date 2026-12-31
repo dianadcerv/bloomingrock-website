@@ -205,6 +205,10 @@ section.r-section {
   margin-top: 32px;
 }
 
+.hero .hero-follow {
+  margin-top: 1rem;
+}
+
 .moss .sub,
 .moss .body,
 .moss .prose,
@@ -1043,6 +1047,106 @@ fieldset.look-field legend {
   left: -9999px;
   height: 0;
   overflow: hidden;
+}
+
+.look-form__radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+/* Waitlist: visible control boundaries on moss (WCAG 2.2 non-text contrast) */
+.look-form--waitlist .look-field__input {
+  border: 2px solid #524d46;
+  box-sizing: border-box;
+}
+
+.look-form--waitlist .look-field__input:focus-visible {
+  border-color: var(--moss);
+  outline: 2px solid var(--moss2);
+  outline-offset: 2px;
+}
+
+.look-form--waitlist.look-form--has-error .look-field__input,
+.look-form--waitlist.look-form--has-error
+  .look-form__radio-group--bordered {
+  border-color: #8b3a34;
+}
+
+.look-form--waitlist.look-form--has-error .look-field__input:focus-visible,
+.look-form--waitlist.look-form--has-error
+  .look-form__radio-group--bordered:focus-within {
+  border-color: #6b2722;
+  outline-color: #6b2722;
+}
+
+.look-form--waitlist .look-form__error {
+  padding: 0.75rem 0.9rem;
+  border: 2px solid #8b3a34;
+  border-radius: 4px;
+  background: #fcecea;
+  font-weight: 600;
+}
+
+.moss .look-form--waitlist .look-form__error {
+  color: #5c201c;
+}
+
+.look-form--waitlist .look-form__radio-group--bordered {
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border: 2px solid #524d46;
+  border-radius: 4px;
+  background: var(--stone);
+  gap: 0.55rem;
+}
+
+.look-form--waitlist .look-form__radio-group--bordered:focus-within {
+  border-color: var(--moss);
+  outline: 2px solid var(--moss2);
+  outline-offset: 2px;
+}
+
+.look-form--waitlist .look-form__radio input:focus-visible {
+  outline: 2px solid var(--moss2);
+  outline-offset: 2px;
+}
+
+.look-form--waitlist .look-form__radio-group--bordered .look-form__radio {
+  color: var(--moss);
+  cursor: pointer;
+}
+
+.look-form--waitlist .look-field__input,
+.look-form--waitlist .look-field__input option {
+  color: var(--moss);
+}
+
+.look-form--waitlist select.look-field__input:invalid {
+  color: #4a4740;
+}
+
+.look-form__radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--stone-ink);
+}
+
+.look-form__radio input {
+  margin-top: 0.2rem;
+  accent-color: var(--lichen);
+}
+
+.stone .look-form__radio {
+  color: var(--stone-ink);
+}
+
+.moss .look-form__radio {
+  color: var(--moss-ink);
 }
 
 .look-turnstile {

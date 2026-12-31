@@ -10,7 +10,12 @@ import {
   toInternalPortalPath,
 } from "@/lib/portal/hosts";
 
-const FORM_RATE_LIMIT_PATHS = ["/look", "/pre-quote-checklist", "/paid-look-intake"] as const;
+const FORM_RATE_LIMIT_PATHS = [
+  "/look",
+  "/pre-quote-checklist",
+  "/paid-look-intake",
+  "/waitlist",
+] as const;
 
 function isFormRateLimitPath(pathname: string) {
   return FORM_RATE_LIMIT_PATHS.some(
@@ -18,18 +23,28 @@ function isFormRateLimitPath(pathname: string) {
   );
 }
 
+const WAITLIST_API_PATH = "/api/job-intake-waitlist";
+
 export function proxy(request: NextRequest) {
-  if (
+  const { pathname } = request.nextUrl;
+  const isWaitlistApiPost =
+    request.method === "POST" && pathname === WAITLIST_API_PATH;
+  const isServerActionFormPost =
     request.method === "POST" &&
     request.headers.get("next-action") &&
-    isFormRateLimitPath(request.nextUrl.pathname)
-  ) {
+    isFormRateLimitPath(pathname);
+
+  if (isWaitlistApiPost || isServerActionFormPost) {
     const ip = clientIpFromHeaders(request.headers);
     if (!consumeEdgeFormPost(ip)) {
-      return new NextResponse(null, {
+      const body = isWaitlistApiPost ? "Too Many Requests" : null;
+      return new NextResponse(body, {
         status: 429,
         headers: {
           "Cache-Control": "no-store",
+          ...(isWaitlistApiPost
+            ? { "Content-Type": "text/plain; charset=utf-8" }
+            : {}),
         },
       });
     }
@@ -37,8 +52,12 @@ export function proxy(request: NextRequest) {
 
   const host = request.headers.get("host") ?? "";
   const appHost = isAppHost(host);
-  const { pathname, search } = request.nextUrl;
+  const search = request.nextUrl.search;
   const appOrigin = getAppOrigin();
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
 
   if (appHost && pathname === "/robots.txt") {
     return new NextResponse("User-agent: *\nDisallow: /\n", {
@@ -61,7 +80,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(pathname + search, appOrigin));
   }
 
-  if (appHost || isPortalPath(pathname)) {
+  if (isPortalPath(pathname) || (appHost && (pathname === "/" || pathname === ""))) {
     const url = request.nextUrl.clone();
     url.pathname = toInternalPortalPath(pathname);
     const requestHeaders = new Headers(request.headers);
