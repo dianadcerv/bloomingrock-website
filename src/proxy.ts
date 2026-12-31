@@ -23,18 +23,28 @@ function isFormRateLimitPath(pathname: string) {
   );
 }
 
+const WAITLIST_API_PATH = "/api/job-intake-waitlist";
+
 export function proxy(request: NextRequest) {
-  if (
+  const { pathname } = request.nextUrl;
+  const isWaitlistApiPost =
+    request.method === "POST" && pathname === WAITLIST_API_PATH;
+  const isServerActionFormPost =
     request.method === "POST" &&
     request.headers.get("next-action") &&
-    isFormRateLimitPath(request.nextUrl.pathname)
-  ) {
+    isFormRateLimitPath(pathname);
+
+  if (isWaitlistApiPost || isServerActionFormPost) {
     const ip = clientIpFromHeaders(request.headers);
     if (!consumeEdgeFormPost(ip)) {
-      return new NextResponse(null, {
+      const body = isWaitlistApiPost ? "Too Many Requests" : null;
+      return new NextResponse(body, {
         status: 429,
         headers: {
           "Cache-Control": "no-store",
+          ...(isWaitlistApiPost
+            ? { "Content-Type": "text/plain; charset=utf-8" }
+            : {}),
         },
       });
     }
