@@ -14,7 +14,9 @@ function buildNoteBody(signup: WaitlistSignup): string {
   if (signup.samRegistered) {
     lines.push(`SAM.gov registered: ${signup.samRegistered}`);
   }
-  lines.push(`Government-fit (lead flag): ${signup.govFit} — ${signup.govFitReason}`);
+  lines.push(
+    `Government-fit (lead flag): ${signup.govFit}. ${signup.govFitReason}`,
+  );
   lines.push(`Waitlist status: ${signup.status}`);
   const utmParts = Object.entries(signup.utm)
     .filter(([, v]) => v)

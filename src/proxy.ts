@@ -52,8 +52,12 @@ export function proxy(request: NextRequest) {
 
   const host = request.headers.get("host") ?? "";
   const appHost = isAppHost(host);
-  const { pathname, search } = request.nextUrl;
+  const search = request.nextUrl.search;
   const appOrigin = getAppOrigin();
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
 
   if (appHost && pathname === "/robots.txt") {
     return new NextResponse("User-agent: *\nDisallow: /\n", {
@@ -76,7 +80,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(pathname + search, appOrigin));
   }
 
-  if (appHost || isPortalPath(pathname)) {
+  if (isPortalPath(pathname) || (appHost && (pathname === "/" || pathname === ""))) {
     const url = request.nextUrl.clone();
     url.pathname = toInternalPortalPath(pathname);
     const requestHeaders = new Headers(request.headers);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { updateWaitlistSignupAction } from "@/app/portal/admin/job-intake-launch/actions";
 import type {
   GovFitLevel,
@@ -36,6 +36,7 @@ export function JobIntakeLaunchListClient({
   const [shopSizeFilter, setShopSizeFilter] = useState<ShopSize | "all">("all");
   const [govFitFilter, setGovFitFilter] = useState<GovFitLevel | "all">("all");
   const [pending, startTransition] = useTransition();
+  const signupsRef = useRef(initialSignups);
 
   const filtered = useMemo(() => {
     return signups.filter((s) => {
@@ -48,9 +49,25 @@ export function JobIntakeLaunchListClient({
   }, [signups, statusFilter, shopTypeFilter, shopSizeFilter, govFitFilter]);
 
   function patchSignup(email: string, patch: Partial<WaitlistSignup>) {
-    setSignups((rows) =>
-      rows.map((row) => (row.email === email ? { ...row, ...patch } : row)),
-    );
+    setSignups((rows) => {
+      const next = rows.map((row) =>
+        row.email === email ? { ...row, ...patch } : row,
+      );
+      signupsRef.current = next;
+      return next;
+    });
+  }
+
+  function persistAdminRow(email: string) {
+    const row = signupsRef.current.find((s) => s.email === email);
+    if (!row) return;
+    startTransition(async () => {
+      await updateWaitlistSignupAction({
+        email,
+        status: row.status,
+        notes: row.notes,
+      });
+    });
   }
 
   return (
@@ -176,9 +193,7 @@ export function JobIntakeLaunchListClient({
                             ? new Date().toISOString()
                             : signup.invitedAt,
                       });
-                      startTransition(async () => {
-                        await updateWaitlistSignupAction({ email: signup.email, status });
-                      });
+                      persistAdminRow(signup.email);
                     }}
                   >
                     {WAITLIST_STATUSES.map((s) => (
@@ -198,9 +213,7 @@ export function JobIntakeLaunchListClient({
                       const notes = e.target.value;
                       if (notes === signup.notes) return;
                       patchSignup(signup.email, { notes });
-                      startTransition(async () => {
-                        await updateWaitlistSignupAction({ email: signup.email, notes });
-                      });
+                      persistAdminRow(signup.email);
                     }}
                   />
                 </td>
@@ -209,7 +222,7 @@ export function JobIntakeLaunchListClient({
                     ? new Date(signup.invitedAt).toLocaleDateString("en-US", {
                         timeZone: "America/Chicago",
                       })
-                    : "—"}
+                    : "-"}
                 </td>
                 <td>
                   {new Date(signup.updatedAt).toLocaleString("en-US", {

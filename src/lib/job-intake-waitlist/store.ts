@@ -1,4 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
+import {
+  listAllBlobs,
+  readJsonBlob,
+  writeJsonBlob,
+} from "./blob-json";
 import type {
   WaitlistSignup,
   WaitlistSignupInput,
@@ -29,35 +34,6 @@ export function resetWaitlistMemoryStore(): void {
   memorySignups.clear();
 }
 
-async function readSignupFromBlob(
-  pathname: string,
-  token: string,
-): Promise<WaitlistSignup | null> {
-  const { head } = await import("@vercel/blob");
-  try {
-    const meta = await head(pathname, { token });
-    const response = await fetch(meta.url);
-    if (!response.ok) return null;
-    return (await response.json()) as WaitlistSignup;
-  } catch {
-    return null;
-  }
-}
-
-async function writeSignupToBlob(
-  pathname: string,
-  signup: WaitlistSignup,
-  token: string,
-): Promise<void> {
-  const { put } = await import("@vercel/blob");
-  await put(pathname, JSON.stringify(signup), {
-    access: "private" as "public",
-    token,
-    contentType: "application/json",
-    addRandomSuffix: false,
-  });
-}
-
 export async function getWaitlistSignupByEmail(
   email: string,
 ): Promise<WaitlistSignup | null> {
@@ -69,7 +45,7 @@ export async function getWaitlistSignupByEmail(
     return memorySignups.get(normalized) ?? null;
   }
 
-  return readSignupFromBlob(pathname, token);
+  return readJsonBlob<WaitlistSignup>(pathname, token);
 }
 
 export async function listWaitlistSignups(): Promise<WaitlistSignup[]> {
@@ -81,18 +57,13 @@ export async function listWaitlistSignups(): Promise<WaitlistSignup[]> {
     );
   }
 
-  const { list } = await import("@vercel/blob");
-  const result = await list({ prefix: BLOB_PREFIX, token });
+  const blobs = await listAllBlobs(BLOB_PREFIX, token);
   const signups: WaitlistSignup[] = [];
 
-  for (const item of result.blobs) {
-    try {
-      const response = await fetch(item.url);
-      if (!response.ok) continue;
-      signups.push((await response.json()) as WaitlistSignup);
-    } catch {
-      /* skip corrupt blob */
-    }
+  for (const { pathname } of blobs) {
+    if (!pathname.endsWith(".json")) continue;
+    const signup = await readJsonBlob<WaitlistSignup>(pathname, token);
+    if (signup?.email) signups.push(signup);
   }
 
   return signups.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -114,8 +85,8 @@ export async function upsertWaitlistSignup(
   const signup: WaitlistSignup = {
     id: existing?.id ?? randomUUID(),
     email,
-    name: input.name,
-    shopName: input.shopName,
+    name: input.name.trim() || existing?.name || "",
+    shopName: input.shopName.trim() || existing?.shopName || "",
     shopType: input.shopType,
     shopSize: input.shopSize,
     govWork: input.govWork,
@@ -139,7 +110,7 @@ export async function upsertWaitlistSignup(
     return { signup, duplicate };
   }
 
-  await writeSignupToBlob(pathname, signup, token);
+  await writeJsonBlob(pathname, signup, token);
   return { signup, duplicate };
 }
 
@@ -156,8 +127,8 @@ export async function updateWaitlistSignupAdmin(
 
   const signup: WaitlistSignup = {
     ...existing,
-    status: patch.status ?? existing.status,
-    notes: patch.notes !== undefined ? patch.notes : existing.notes,
+    ...(patch.status !== undefined ? { status: patch.status } : {}),
+    ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
     invitedAt:
       patch.invitedAt === null
         ? undefined
@@ -175,6 +146,6 @@ export async function updateWaitlistSignupAdmin(
     return signup;
   }
 
-  await writeSignupToBlob(waitlistBlobKeyForEmail(email), signup, token);
+  await writeJsonBlob(waitlistBlobKeyForEmail(email), signup, token);
   return signup;
 }

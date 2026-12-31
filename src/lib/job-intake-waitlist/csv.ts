@@ -1,10 +1,14 @@
 import type { WaitlistSignup } from "./types";
 
 function escapeCsv(value: string): string {
-  if (/[",\n\r]/.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`;
+  let cell = value;
+  if (/^[=+\-@\t\r]/.test(cell)) {
+    cell = `'${cell}`;
   }
-  return value;
+  if (/[",\n\r]/.test(cell)) {
+    return `"${cell.replaceAll('"', '""')}"`;
+  }
+  return cell;
 }
 
 export function waitlistSignupsToCsv(signups: WaitlistSignup[]): string {

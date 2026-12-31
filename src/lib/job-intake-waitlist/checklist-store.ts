@@ -1,6 +1,8 @@
+import { readJsonBlob, writeJsonBlob } from "./blob-json";
+
 const CHECKLIST_BLOB_PATH = "job-intake-waitlist/checklist-progress.json";
 
-type ChecklistState = {
+export type ChecklistState = {
   completedIds: string[];
   updatedAt: string;
 };
@@ -15,41 +17,18 @@ export function resetLaunchChecklistMemoryStore(): void {
   memoryState = { completedIds: [], updatedAt: "" };
 }
 
-async function readChecklistFromBlob(token: string): Promise<ChecklistState> {
-  const { head } = await import("@vercel/blob");
-  try {
-    const meta = await head(CHECKLIST_BLOB_PATH, { token });
-    const response = await fetch(meta.url);
-    if (!response.ok) return { completedIds: [], updatedAt: "" };
-    const parsed = (await response.json()) as ChecklistState;
-    return {
-      completedIds: parsed.completedIds ?? [],
-      updatedAt: parsed.updatedAt ?? "",
-    };
-  } catch {
-    return { completedIds: [], updatedAt: "" };
-  }
-}
-
-async function writeChecklistToBlob(
-  state: ChecklistState,
-  token: string,
-): Promise<void> {
-  const { put } = await import("@vercel/blob");
-  await put(CHECKLIST_BLOB_PATH, JSON.stringify(state), {
-    access: "private" as "public",
-    token,
-    contentType: "application/json",
-    addRandomSuffix: false,
-  });
-}
-
 export async function getLaunchChecklistState(): Promise<ChecklistState> {
   const token = blobToken();
   if (!token) {
     return memoryState;
   }
-  return readChecklistFromBlob(token);
+
+  const parsed = await readJsonBlob<ChecklistState>(CHECKLIST_BLOB_PATH, token);
+  if (!parsed) return { completedIds: [], updatedAt: "" };
+  return {
+    completedIds: parsed.completedIds ?? [],
+    updatedAt: parsed.updatedAt ?? "",
+  };
 }
 
 export async function setLaunchChecklistCompleted(
@@ -67,6 +46,6 @@ export async function setLaunchChecklistCompleted(
     return state;
   }
 
-  await writeChecklistToBlob(state, token);
+  await writeJsonBlob(CHECKLIST_BLOB_PATH, state, token);
   return state;
 }

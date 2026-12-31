@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { saveLaunchChecklistAction } from "@/app/portal/admin/job-intake-launch/actions";
 import {
   LAUNCH_CHECKLIST_PHASE_LABELS,
@@ -18,6 +18,7 @@ export function JobIntakeLaunchChecklistClient({
 }) {
   const [completed, setCompleted] = useState(new Set(initialCompletedIds));
   const [pending, startTransition] = useTransition();
+  const saveQueue = useRef(Promise.resolve());
 
   const progress = useMemo(
     () => launchChecklistProgress([...completed]),
@@ -35,14 +36,20 @@ export function JobIntakeLaunchChecklistClient({
     return map;
   }, []);
 
+  function queueChecklistSave(completedIds: string[]) {
+    startTransition(() => {
+      saveQueue.current = saveQueue.current.then(() =>
+        saveLaunchChecklistAction(completedIds),
+      );
+    });
+  }
+
   function toggle(stepId: string) {
     setCompleted((prev) => {
       const next = new Set(prev);
       if (next.has(stepId)) next.delete(stepId);
       else next.add(stepId);
-      startTransition(async () => {
-        await saveLaunchChecklistAction([...next]);
-      });
+      queueChecklistSave([...next]);
       return next;
     });
   }

@@ -14,8 +14,8 @@ export async function saveLaunchChecklistAction(completedIds: string[]) {
 
 export async function updateWaitlistSignupAction(input: {
   email: string;
-  status?: WaitlistStatus;
-  notes?: string;
+  status: WaitlistStatus;
+  notes: string;
 }) {
   await requireSuperAdmin();
   await updateWaitlistSignupAdmin(input.email, {
