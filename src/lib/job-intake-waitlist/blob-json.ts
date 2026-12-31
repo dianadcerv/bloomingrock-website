@@ -12,6 +12,10 @@ export class BlobReadError extends Error {
   }
 }
 
+export function blobReadWriteToken(): string | null {
+  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || null;
+}
+
 export async function readJsonBlob<T>(
   pathname: string,
   token: string,
@@ -50,23 +54,4 @@ export async function writeJsonBlob(
     addRandomSuffix: false,
     allowOverwrite: true,
   });
-}
-
-export async function listAllBlobs(
-  prefix: string,
-  token: string,
-): Promise<{ pathname: string }[]> {
-  const { list } = await import("@vercel/blob");
-  const all: { pathname: string }[] = [];
-  let cursor: string | undefined;
-
-  do {
-    const page = await list({ prefix, token, cursor });
-    for (const blob of page.blobs) {
-      all.push({ pathname: blob.pathname });
-    }
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-
-  return all;
 }

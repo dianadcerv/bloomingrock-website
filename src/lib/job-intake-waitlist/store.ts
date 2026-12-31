@@ -1,6 +1,6 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
-  listAllBlobs,
+  blobReadWriteToken,
   readJsonBlob,
   writeJsonBlob,
 } from "./blob-json";
@@ -11,7 +11,7 @@ import type {
 } from "./types";
 import { scoreGovernmentFit } from "./gov-fit";
 
-const BLOB_PREFIX = "job-intake-waitlist/signups/";
+const SIGNUPS_INDEX_PATH = "job-intake-waitlist/signups.json";
 
 const memorySignups = new Map<string, WaitlistSignup>();
 
@@ -19,74 +19,74 @@ export function normalizeWaitlistEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export function waitlistBlobKeyForEmail(email: string): string {
-  const hash = createHash("sha256")
-    .update(normalizeWaitlistEmail(email))
-    .digest("hex");
-  return `${BLOB_PREFIX}${hash}.json`;
-}
-
-function blobToken(): string | null {
-  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || null;
-}
-
 export function resetWaitlistMemoryStore(): void {
   memorySignups.clear();
+}
+
+function sortByUpdated(signups: WaitlistSignup[]): WaitlistSignup[] {
+  return [...signups].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+async function readSignupsIndex(token: string): Promise<WaitlistSignup[]> {
+  const raw = await readJsonBlob<WaitlistSignup[]>(SIGNUPS_INDEX_PATH, token);
+  if (!raw) return [];
+  if (!Array.isArray(raw)) {
+    throw new Error("Invalid waitlist signups index");
+  }
+  return raw.filter((row) => row?.email);
+}
+
+async function writeSignupsIndex(
+  token: string,
+  signups: WaitlistSignup[],
+): Promise<void> {
+  await writeJsonBlob(SIGNUPS_INDEX_PATH, signups, token);
+}
+
+function findSignupIndex(signups: WaitlistSignup[], email: string): number {
+  const normalized = normalizeWaitlistEmail(email);
+  return signups.findIndex(
+    (row) => normalizeWaitlistEmail(row.email) === normalized,
+  );
 }
 
 export async function getWaitlistSignupByEmail(
   email: string,
 ): Promise<WaitlistSignup | null> {
   const normalized = normalizeWaitlistEmail(email);
-  const token = blobToken();
-  const pathname = waitlistBlobKeyForEmail(normalized);
+  const token = blobReadWriteToken();
 
   if (!token) {
     return memorySignups.get(normalized) ?? null;
   }
 
-  return readJsonBlob<WaitlistSignup>(pathname, token);
+  const signups = await readSignupsIndex(token);
+  const idx = findSignupIndex(signups, normalized);
+  return idx >= 0 ? signups[idx] : null;
 }
 
 export async function listWaitlistSignups(): Promise<WaitlistSignup[]> {
-  const token = blobToken();
+  const token = blobReadWriteToken();
 
   if (!token) {
-    return [...memorySignups.values()].sort((a, b) =>
-      b.updatedAt.localeCompare(a.updatedAt),
-    );
+    return sortByUpdated([...memorySignups.values()]);
   }
 
-  const blobs = await listAllBlobs(BLOB_PREFIX, token);
-  const signups: WaitlistSignup[] = [];
-
-  for (const { pathname } of blobs) {
-    if (!pathname.endsWith(".json")) continue;
-    try {
-      const signup = await readJsonBlob<WaitlistSignup>(pathname, token);
-      if (signup?.email) signups.push(signup);
-    } catch {
-      // Skip unreadable blobs so one bad object does not break the admin list.
-    }
-  }
-
-  return signups.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return sortByUpdated(await readSignupsIndex(token));
 }
 
-export async function upsertWaitlistSignup(
+function buildSignup(
   input: WaitlistSignupInput,
-): Promise<{ signup: WaitlistSignup; duplicate: boolean }> {
+  existing: WaitlistSignup | null,
+): WaitlistSignup {
   const email = normalizeWaitlistEmail(input.email);
-  const existing = await getWaitlistSignupByEmail(email);
   const now = new Date().toISOString();
   const { level, reason } = scoreGovernmentFit(
     input.govWork,
     input.samRegistered,
   );
 
-  const duplicate = Boolean(existing);
-
-  const signup: WaitlistSignup = {
+  return {
     id: existing?.id ?? randomUUID(),
     email,
     name: input.name.trim() || existing?.name || "",
@@ -105,17 +105,29 @@ export async function upsertWaitlistSignup(
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
+}
 
-  const token = blobToken();
-  const pathname = waitlistBlobKeyForEmail(email);
+export async function upsertWaitlistSignup(
+  input: WaitlistSignupInput,
+): Promise<{ signup: WaitlistSignup; duplicate: boolean }> {
+  const email = normalizeWaitlistEmail(input.email);
+  const token = blobReadWriteToken();
 
   if (!token) {
+    const existing = memorySignups.get(email) ?? null;
+    const signup = buildSignup(input, existing);
     memorySignups.set(email, signup);
-    return { signup, duplicate };
+    return { signup, duplicate: Boolean(existing) };
   }
 
-  await writeJsonBlob(pathname, signup, token);
-  return { signup, duplicate };
+  const signups = await readSignupsIndex(token);
+  const idx = findSignupIndex(signups, email);
+  const existing = idx >= 0 ? signups[idx] : null;
+  const signup = buildSignup(input, existing);
+  if (idx >= 0) signups[idx] = signup;
+  else signups.push(signup);
+  await writeSignupsIndex(token, signups);
+  return { signup, duplicate: Boolean(existing) };
 }
 
 export async function updateWaitlistSignupAdmin(
@@ -126,9 +138,35 @@ export async function updateWaitlistSignupAdmin(
     invitedAt?: string | null;
   },
 ): Promise<WaitlistSignup | null> {
-  const existing = await getWaitlistSignupByEmail(email);
-  if (!existing) return null;
+  const normalized = normalizeWaitlistEmail(email);
+  const token = blobReadWriteToken();
 
+  if (!token) {
+    const existing = memorySignups.get(normalized);
+    if (!existing) return null;
+    const signup = applyAdminPatch(existing, patch);
+    memorySignups.set(normalized, signup);
+    return signup;
+  }
+
+  const signups = await readSignupsIndex(token);
+  const idx = findSignupIndex(signups, normalized);
+  if (idx < 0) return null;
+
+  const signup = applyAdminPatch(signups[idx], patch);
+  signups[idx] = signup;
+  await writeSignupsIndex(token, signups);
+  return signup;
+}
+
+function applyAdminPatch(
+  existing: WaitlistSignup,
+  patch: {
+    status?: WaitlistStatus;
+    notes?: string;
+    invitedAt?: string | null;
+  },
+): WaitlistSignup {
   const signup: WaitlistSignup = {
     ...existing,
     ...(patch.status !== undefined ? { status: patch.status } : {}),
@@ -144,12 +182,5 @@ export async function updateWaitlistSignupAdmin(
     signup.invitedAt = new Date().toISOString();
   }
 
-  const token = blobToken();
-  if (!token) {
-    memorySignups.set(normalizeWaitlistEmail(email), signup);
-    return signup;
-  }
-
-  await writeJsonBlob(waitlistBlobKeyForEmail(email), signup, token);
   return signup;
 }

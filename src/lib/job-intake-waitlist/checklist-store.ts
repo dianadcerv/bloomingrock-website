@@ -1,4 +1,8 @@
-import { readJsonBlob, writeJsonBlob } from "./blob-json";
+import {
+  blobReadWriteToken,
+  readJsonBlob,
+  writeJsonBlob,
+} from "./blob-json";
 
 const CHECKLIST_BLOB_PATH = "job-intake-waitlist/checklist-progress.json";
 
@@ -9,16 +13,12 @@ export type ChecklistState = {
 
 let memoryState: ChecklistState = { completedIds: [], updatedAt: "" };
 
-function blobToken(): string | null {
-  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || null;
-}
-
 export function resetLaunchChecklistMemoryStore(): void {
   memoryState = { completedIds: [], updatedAt: "" };
 }
 
 export async function getLaunchChecklistState(): Promise<ChecklistState> {
-  const token = blobToken();
+  const token = blobReadWriteToken();
   if (!token) {
     return memoryState;
   }
@@ -40,7 +40,7 @@ export async function setLaunchChecklistCompleted(
     updatedAt: new Date().toISOString(),
   };
 
-  const token = blobToken();
+  const token = blobReadWriteToken();
   if (!token) {
     memoryState = state;
     return state;
