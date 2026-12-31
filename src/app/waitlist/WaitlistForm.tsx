@@ -74,7 +74,7 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
 
   return (
     <form
-      className="look-form"
+      className={`look-form look-form--waitlist${state.error ? " look-form--has-error" : ""}`}
       action={formAction}
       id={formId}
       aria-describedby={state.error ? `${formId}-error` : undefined}
@@ -106,10 +106,12 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
           name="email"
           type="email"
           autoComplete="email"
+          className="look-field__input"
           required
           disabled={pending}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={state.error ? true : undefined}
         />
       </label>
 
@@ -121,9 +123,11 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
             name="name"
             type="text"
             autoComplete="name"
+            className="look-field__input"
             disabled={pending}
             value={name}
             onChange={(e) => setName(e.target.value)}
+            aria-invalid={state.error ? true : undefined}
           />
         </label>
         <label className="look-field" htmlFor="waitlist-shop">
@@ -133,9 +137,11 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
             name="shopName"
             type="text"
             autoComplete="organization"
+            className="look-field__input"
             disabled={pending}
             value={shopName}
             onChange={(e) => setShopName(e.target.value)}
+            aria-invalid={state.error ? true : undefined}
           />
         </label>
       </div>
@@ -147,10 +153,12 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
         <select
           id="waitlist-shop-type"
           name="shopType"
+          className="look-field__input"
           required
           disabled={pending}
           value={shopType}
           onChange={(e) => setShopType(e.target.value as ShopType | "")}
+          aria-invalid={state.error ? true : undefined}
         >
           <option value="" disabled>
             Select one
@@ -171,10 +179,12 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
         <select
           id="waitlist-shop-size"
           name="shopSize"
+          className="look-field__input"
           required
           disabled={pending}
           value={shopSize}
           onChange={(e) => setShopSize(e.target.value as ShopSize | "")}
+          aria-invalid={state.error ? true : undefined}
         >
           <option value="" disabled>
             Select one
@@ -192,7 +202,11 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
           Do you take government or defense jobs, as a prime or a subcontractor?{" "}
           <span className="look-field__required">Required</span>
         </legend>
-        <div className="look-form__radio-group" role="radiogroup">
+        <div
+          className="look-form__radio-group look-form__radio-group--bordered"
+          role="radiogroup"
+          aria-invalid={state.error ? true : undefined}
+        >
           {GOV_WORK_ANSWERS.map((answer) => (
             <label key={answer} className="look-form__radio">
               <input
@@ -219,7 +233,11 @@ export function WaitlistForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
             Is your shop registered in SAM.gov?{" "}
             <span className="look-field__required">Required</span>
           </legend>
-          <div className="look-form__radio-group" role="radiogroup">
+          <div
+            className="look-form__radio-group look-form__radio-group--bordered"
+            role="radiogroup"
+            aria-invalid={state.error ? true : undefined}
+          >
             {SAM_ANSWERS.map((answer) => (
               <label key={answer} className="look-form__radio">
                 <input
