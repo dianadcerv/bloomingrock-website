@@ -3,6 +3,9 @@ import { describe, it } from "node:test";
 import { CONTACT_EMAIL } from "../contact.ts";
 import {
   WAITLIST_CONFIRMATION_SUBJECT,
+  WAITLIST_EMAIL_LOGO_HEIGHT,
+  WAITLIST_EMAIL_LOGO_URL,
+  WAITLIST_EMAIL_LOGO_WIDTH,
   buildWaitlistConfirmationEmail,
   waitlistConfirmationReplyToAddress,
 } from "./email.ts";
@@ -53,5 +56,22 @@ describe("waitlist confirmation email", () => {
   it("uses the waitlist subject line", () => {
     const { subject } = buildWaitlistConfirmationEmail(sampleSignup);
     assert.equal(subject, WAITLIST_CONFIRMATION_SUBJECT);
+  });
+
+  it("includes production logo image with dimensions and text fallback in HTML", () => {
+    const { html } = buildWaitlistConfirmationEmail(sampleSignup);
+    assert.match(html, new RegExp(`src="${WAITLIST_EMAIL_LOGO_URL}"`));
+    assert.match(
+      html,
+      new RegExp(
+        `width="${WAITLIST_EMAIL_LOGO_WIDTH}"[\\s\\S]*height="${WAITLIST_EMAIL_LOGO_HEIGHT}"`,
+      ),
+    );
+    assert.match(html, /alt="BloomingRock Solutions"/);
+    assert.match(
+      html,
+      /color:#243a2f[\s\S]*BloomingRock Solutions[\s\S]*Thanks for raising your hand/,
+    );
+    assert.doesNotMatch(html, /text-transform:uppercase;color:#3D6B5A;margin:0 0 8px/);
   });
 });

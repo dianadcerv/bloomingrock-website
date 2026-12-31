@@ -8,6 +8,11 @@ export const WAITLIST_CONFIRMATION_SUBJECT =
 const WAITLIST_WEBSITE_URL = "https://bloomingrocksolutions.com";
 const WAITLIST_WEBSITE_LABEL = "bloomingrocksolutions.com";
 
+/** Public PNG for HTML email clients (deployed at /public/email/). */
+export const WAITLIST_EMAIL_LOGO_URL = `${WAITLIST_WEBSITE_URL}/email/bloomingrock-logo-wordmark.png`;
+export const WAITLIST_EMAIL_LOGO_WIDTH = 160;
+export const WAITLIST_EMAIL_LOGO_HEIGHT = 43;
+
 export function waitlistConfirmationReplyToAddress(): string {
   return CONTACT_EMAIL;
 }
@@ -29,9 +34,20 @@ export function buildWaitlistConfirmationEmail(signup: WaitlistSignup): {
 
   const html = `
       <div style="font-family:Georgia,serif;color:#2C2A26;line-height:1.5;max-width:560px">
-        <p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#3D6B5A;margin:0 0 8px">
-          BloomingRock Solutions
-        </p>
+        <div style="margin:0 0 20px;padding-bottom:16px;border-bottom:1px solid #e0ddd6">
+          <a href="${WAITLIST_WEBSITE_URL}" style="text-decoration:none;color:#243a2f">
+            <img
+              src="${WAITLIST_EMAIL_LOGO_URL}"
+              width="${WAITLIST_EMAIL_LOGO_WIDTH}"
+              height="${WAITLIST_EMAIL_LOGO_HEIGHT}"
+              alt="BloomingRock Solutions"
+              style="display:block;border:0;max-width:${WAITLIST_EMAIL_LOGO_WIDTH}px;height:auto"
+            />
+          </a>
+          <p style="margin:10px 0 0;font-size:14px;font-weight:600;color:#243a2f;line-height:1.3">
+            BloomingRock Solutions
+          </p>
+        </div>
         <h1 style="font-size:22px;font-weight:500;margin:0 0 16px">
           Thanks for raising your hand
         </h1>
