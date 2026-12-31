@@ -20,6 +20,7 @@ const SHOP_ADMIN_NAV = [
 
 const SUPERADMIN_NAV = [
   { href: "/admin/shops", label: "All shops" },
+  { href: "/admin/job-intake-launch", label: "Launch list" },
   { href: "/admin", label: "Northridge shop admin" },
   { href: "/dashboard", label: "Job intake home" },
 ] as const;

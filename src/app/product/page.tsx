@@ -80,9 +80,14 @@ export default function ProductPage() {
               Pull emails, uploads, and notes into one job. Flag what&apos;s
               missing. You still make the final call.
             </p>
-            <Link className="btn" href={LOOK_PATH}>
-              Book a free 15-minute look
+            <Link className="btn" href="/waitlist">
+              Join the Job Intake waitlist
             </Link>
+            <p className="sub hero-follow">
+              <Link className="text-link" href={LOOK_PATH}>
+                Or book a free 15-minute look first
+              </Link>
+            </p>
           </div>
         </section>
 

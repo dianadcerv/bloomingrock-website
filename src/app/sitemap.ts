@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/make-ai-stick",
     "/make-ai-stick/why-setups-gather-dust",
     "/product",
+    "/waitlist",
     "/start-here",
     "/quotes-stall",
     "/look",

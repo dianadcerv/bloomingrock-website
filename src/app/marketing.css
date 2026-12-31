@@ -205,6 +205,10 @@ section.r-section {
   margin-top: 32px;
 }
 
+.hero .hero-follow {
+  margin-top: 1rem;
+}
+
 .moss .sub,
 .moss .body,
 .moss .prose,
@@ -1043,6 +1047,35 @@ fieldset.look-field legend {
   left: -9999px;
   height: 0;
   overflow: hidden;
+}
+
+.look-form__radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.look-form__radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--stone-ink);
+}
+
+.look-form__radio input {
+  margin-top: 0.2rem;
+  accent-color: var(--lichen);
+}
+
+.stone .look-form__radio {
+  color: var(--stone-ink);
+}
+
+.moss .look-form__radio {
+  color: var(--moss-ink);
 }
 
 .look-turnstile {

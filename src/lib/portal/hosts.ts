@@ -6,7 +6,7 @@ const PORTAL_PATH_PATTERN =
   /^(?:\/login|\/dashboard|\/attention|\/activity|\/notifications|\/inbox|\/customers|\/jobs|\/workflows|\/documents|\/requests|\/knowledge|\/admin|\/auth|\/upload|\/intake|\/phone-entry|\/more)(?:\/|$)/;
 
 const MARKETING_PATH_PATTERN =
-  /^(?:\/about|\/capabilities|\/look|\/make-ai-stick)(?:\/|$)/;
+  /^(?:\/about|\/capabilities|\/look|\/make-ai-stick|\/waitlist|\/product|\/pre-quote-checklist|\/paid-look-intake|\/chicago-shops)(?:\/|$)/;
 
 export function hostnameOf(hostHeader: string) {
   return hostHeader.trim().toLowerCase().split(":")[0] ?? "";

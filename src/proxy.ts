@@ -10,7 +10,12 @@ import {
   toInternalPortalPath,
 } from "@/lib/portal/hosts";
 
-const FORM_RATE_LIMIT_PATHS = ["/look", "/pre-quote-checklist", "/paid-look-intake"] as const;
+const FORM_RATE_LIMIT_PATHS = [
+  "/look",
+  "/pre-quote-checklist",
+  "/paid-look-intake",
+  "/waitlist",
+] as const;
 
 function isFormRateLimitPath(pathname: string) {
   return FORM_RATE_LIMIT_PATHS.some(
