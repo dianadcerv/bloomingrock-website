@@ -27,6 +27,12 @@ export function getDemoShopBranding(session: PortalSession) {
   return DEMO_SHOP_NORTHRIDGE;
 }
 
+/** Shop branding for a buyer from their visible jobs (falls back when they have no jobs yet). */
+export function getDemoShopBrandingForBuyer(session: PortalSession, jobShopIdValue?: DemoShopId) {
+  if (jobShopIdValue) return getDemoShopBrandingById(jobShopIdValue);
+  return getDemoShopBranding(session);
+}
+
 export function getDemoShopBrandingById(shopId: DemoShopId) {
   return shopId === "heaterco" ? DEMO_SHOP_HEATER : DEMO_SHOP_NORTHRIDGE;
 }
