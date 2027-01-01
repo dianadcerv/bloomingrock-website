@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { guardMarketingFormSubmit } from "@/lib/form-action-guard";
 import {
   escapeHtml,
   intakeDeliveryNotConfigured,
@@ -10,19 +10,12 @@ import {
   trimFormValue,
 } from "@/lib/form-server";
 import { submitInboundIntake } from "@/lib/intake-inbound";
-import { clientIpFromHeaders } from "@/lib/client-ip";
-import {
-  consumeFormSubmitLimits,
-  FORM_SUBMIT_RATE_LIMIT_ERROR,
-} from "@/lib/form-rate-limit";
 import {
   isValidEmail,
   mintFormToken,
   normalizeWebsite,
   sanitizeMultiline,
   sanitizeOneLine,
-  validateFormToken,
-  verifyTurnstile,
 } from "@/lib/look-security";
 import { genericFormErrorMessage, logServerError } from "@/lib/server-log";
 import { HEARD_ABOUT_OPTIONS } from "./heard-about-options";
@@ -159,41 +152,15 @@ export async function submitLookRequest(
 }
 
 async function submitLookRequestInner(formData: FormData): Promise<LookFormState> {
-  const submittedToken = trimFormValue(formData.get("form_token"));
-  const tokenStillValid = await validateFormToken(submittedToken);
-  const nextToken = tokenStillValid ? submittedToken : await mintFormToken();
-
-  if (trimFormValue(formData.get("company_fax"))) {
-    return { ok: true };
+  const guard = await guardMarketingFormSubmit(
+    formData,
+    "Please confirm you’re human and try again.",
+  );
+  if (guard.kind === "honeypot") return { ok: true };
+  if (guard.kind === "fail") {
+    return { ok: false, formToken: guard.formToken, error: guard.error };
   }
-
-  const ip = clientIpFromHeaders(await headers());
-
-  if (!tokenStillValid) {
-    return {
-      ok: false,
-      formToken: nextToken,
-      error: "That request expired. Refresh the page and try once more.",
-    };
-  }
-
-  const turnstileToken = trimFormValue(formData.get("cf-turnstile-response"));
-  if (!(await verifyTurnstile(turnstileToken, ip))) {
-    return {
-      ok: false,
-      formToken: nextToken,
-      error: "Please confirm you’re human and try again.",
-    };
-  }
-
-  const rawEmail = sanitizeOneLine(trimFormValue(formData.get("email")));
-  if (!consumeFormSubmitLimits(ip, rawEmail)) {
-    return {
-      ok: false,
-      formToken: nextToken,
-      error: FORM_SUBMIT_RATE_LIMIT_ERROR,
-    };
-  }
+  const nextToken = guard.formToken;
 
   const name = sanitizeOneLine(trimFormValue(formData.get("name")));
   const email = sanitizeOneLine(trimFormValue(formData.get("email")));
@@ -283,6 +250,6 @@ async function submitLookRequestInner(formData: FormData): Promise<LookFormState
   return {
     ok: false,
     formToken: nextToken,
-    error: "Something went sideways sending that. Try once more, or email me directly.",
+    error: genericFormErrorMessage,
   };
 }

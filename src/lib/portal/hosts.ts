@@ -1,6 +1,6 @@
-export const APP_HOST = "app.bloomingrocksolutions.com";
-export const PORTAL_PREFIX = "/portal";
-export const MARKETING_ORIGIN = "https://www.bloomingrocksolutions.com";
+const APP_HOST = "app.bloomingrocksolutions.com";
+const PORTAL_PREFIX = "/portal";
+const MARKETING_ORIGIN = "https://www.bloomingrocksolutions.com";
 
 const PORTAL_PATH_PATTERN =
   /^(?:\/login|\/dashboard|\/attention|\/activity|\/notifications|\/inbox|\/customers|\/jobs|\/workflows|\/documents|\/requests|\/knowledge|\/admin|\/auth|\/upload|\/intake|\/phone-entry|\/more)(?:\/|$)/;

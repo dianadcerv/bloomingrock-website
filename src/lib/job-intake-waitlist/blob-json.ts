@@ -2,7 +2,7 @@ type BlobAccess = "public" | "private";
 
 const PRIVATE_ACCESS = "private" as BlobAccess;
 
-export class BlobReadError extends Error {
+class BlobReadError extends Error {
   constructor(
     message: string,
     readonly cause?: unknown,

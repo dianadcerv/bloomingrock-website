@@ -32,7 +32,7 @@ export const LIFECYCLE_STEPS: { id: ShopLifecyclePhase; label: string; hint: str
   },
 ];
 
-export function readStoredShops(): DemoShopRecord[] | null {
+function readStoredShops(): DemoShopRecord[] | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(ADMIN_SHOPS_STORAGE_KEY);
@@ -57,7 +57,7 @@ export function getMergedShop(shopId: string): DemoShopRecord | null {
   return getMergedShops().find((s) => s.id === shopId) ?? null;
 }
 
-export function slugifyShopName(name: string) {
+function slugifyShopName(name: string) {
   return name
     .trim()
     .toLowerCase()
@@ -66,7 +66,7 @@ export function slugifyShopName(name: string) {
     .slice(0, 40);
 }
 
-export function defaultOnboardingSteps() {
+function defaultOnboardingSteps() {
   return [
     {
       id: "wf",

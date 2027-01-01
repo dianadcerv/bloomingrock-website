@@ -13,10 +13,6 @@ export type ChecklistState = {
 
 let memoryState: ChecklistState = { completedIds: [], updatedAt: "" };
 
-export function resetLaunchChecklistMemoryStore(): void {
-  memoryState = { completedIds: [], updatedAt: "" };
-}
-
 export async function getLaunchChecklistState(): Promise<ChecklistState> {
   const token = blobReadWriteToken();
   if (!token) {

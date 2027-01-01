@@ -1,12 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useWorkflowDemoNotifications } from "@/components/portal/useWorkflowDemoNotifications";
 import type { DashboardNotification } from "@/lib/portal/workflow-changes";
-import {
-  WORKFLOW_DEMO_UPDATED_EVENT,
-  notificationsForEmail,
-} from "@/lib/portal/workflow-demo-store";
 
 export function EmailOutboxLive({
   email,
@@ -15,16 +11,7 @@ export function EmailOutboxLive({
   email: string;
   initialMessages: DashboardNotification[];
 }) {
-  const [messages, setMessages] = useState(initialMessages);
-
-  useEffect(() => {
-    const refresh = () => setMessages(notificationsForEmail(email));
-    refresh();
-    window.addEventListener(WORKFLOW_DEMO_UPDATED_EVENT, refresh);
-    return () => window.removeEventListener(WORKFLOW_DEMO_UPDATED_EVENT, refresh);
-  }, [email]);
-
-  const items = messages.length ? messages : initialMessages;
+  const items = useWorkflowDemoNotifications(email, initialMessages);
 
   if (!items.length) {
     return (
