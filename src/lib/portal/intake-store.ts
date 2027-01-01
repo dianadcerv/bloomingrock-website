@@ -115,12 +115,6 @@ function randomToken() {
   return `upl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function isUploadLinkOpen(req: FileRequestRecord) {
-  applyShippingAutoClose(true);
-  const fresh = getFileRequest(req.token);
-  return fresh?.status === "open";
-}
-
 export function getFileRequest(token: string) {
   applyShippingAutoClose(true);
   return readState().fileRequests.find((r) => r.token === token) ?? null;

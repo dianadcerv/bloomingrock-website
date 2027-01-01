@@ -2,8 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const FORM_TOKEN_MIN_AGE_MS = 2_500;
-export const FORM_TOKEN_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const FORM_TOKEN_MIN_AGE_MS = 2_500;
+const FORM_TOKEN_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 export function sanitizeOneLine(value: string) {
   return value.replace(/[\u0000-\u001f\u007f]/g, "").trim();

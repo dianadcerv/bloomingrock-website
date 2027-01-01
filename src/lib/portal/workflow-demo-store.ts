@@ -42,7 +42,7 @@ export function mergeKnowledgeSteps(jobId: string, base: WorkflowStep[]): Workfl
   }
 }
 
-export function readStoredProposals(): WorkflowChangeProposal[] | null {
+function readStoredProposals(): WorkflowChangeProposal[] | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(WORKFLOW_PROPOSALS_STORAGE_KEY);
